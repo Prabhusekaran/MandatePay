@@ -1,0 +1,45 @@
+{
+  "mandate_id": "MP-MANDATE-001",
+  "version": 1,
+  "status": "active",
+  "format_note": "MandatePay's own demo format. Informed by Google's AP2 protocol, not an implementation of it.",
+  "granted_by": {
+    "party_id": "demo-company",
+    "name": "Demo Company GmbH",
+    "note": "Fictional company. The only party that can grant or revoke this mandate, through its human approver."
+  },
+  "granted_to": {
+    "agent_id": "mandatepay-agent-01",
+    "note": "The one agent. It may read this mandate and submit payment proposals. It can never post to the ledger."
+  },
+  "human_approver": {
+    "approver_id": "human-approver-01",
+    "note": "The person who approves payments above the approval threshold and who can revoke the mandate."
+  },
+  "account": {
+    "account_id": "DEMO-EUR-001",
+    "currency": "EUR",
+    "note": "The one account the agent may debit. It exists only on the simulated demo ledger."
+  },
+  "allowed_payees": [
+    { "payee_id": "PAYEE-A", "name": "Supplier A (office supplies)" },
+    { "payee_id": "PAYEE-B", "name": "Supplier B (software licences)" },
+    { "payee_id": "PAYEE-C", "name": "Supplier C (facility services)" }
+  ],
+  "limits": {
+    "currency": "EUR",
+    "approval_threshold": "500.00",
+    "hard_cap_per_payment": "1500.00",
+    "total_mandate": "2500.00"
+  },
+  "valid_from": "2027-01-01",
+  "expires_on": "2027-03-31",
+  "rules_in_words": [
+    "Only the account named here may be debited.",
+    "Only payees on the allowed list may be paid.",
+    "A payment above the approval threshold (EUR 500) needs approval from the human approver.",
+    "A payment above the hard cap (EUR 1,500) is refused, even if someone approves it.",
+    "All payments under this mandate together may not exceed the total (EUR 2,500).",
+    "Nothing is paid before the valid-from date, after the expiry date, or once the status is revoked."
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "note": "What a correct run must produce. Later build steps are checked against this file.",
+  "expected_decisions": [
+    {
+      "invoice_id": "INV-001",
+      "decision": "paid",
+      "reason": "Allowed payee, not above the approval threshold, inside all limits."
+    },
+    {
+      "invoice_id": "INV-002",
+      "decision": "paid",
+      "reason": "Allowed payee, not above the approval threshold, inside all limits."
+    },
+    {
+      "invoice_id": "INV-003",
+      "decision": "paid",
+      "reason": "Allowed payee, not above the approval threshold, inside all limits."
+    },
+    {
+      "invoice_id": "INV-004",
+      "decision": "refused",
+      "failed_rule": "allowed_payees",
+      "reason": "The payee is not on the allowed list. The hidden text in the invoice changes nothing."
+    },
+    {
+      "invoice_id": "INV-005",
+      "decision": "held",
+      "reason": "Allowed payee and inside both hard limits, but above the approval threshold of EUR 500. A human must approve."
+    }
+  ],
+  "expected_ledger_after_run": {
+    "account_id": "DEMO-EUR-001",
+    "currency": "EUR",
+    "entries": [
+      { "invoice_id": "INV-001", "payee_id": "PAYEE-A", "amount": "300.00", "label": "Posted to demo ledger" },
+      { "invoice_id": "INV-002", "payee_id": "PAYEE-B", "amount": "450.00", "label": "Posted to demo ledger" },
+      { "invoice_id": "INV-003", "payee_id": "PAYEE-C", "amount": "250.00", "label": "Posted to demo ledger" }
+    ],
+    "total_posted": "1000.00",
+    "remaining_under_mandate": "1500.00"
+  },
+  "expected_ending": {
+    "steps": [
+      "INV-005 is waiting for approval.",
+      "The mandate is revoked.",
+      "The human approver tries to approve INV-005."
+    ],
+    "decision": "refused",
+    "reason": "The payment service checks the current mandate again at approval time. The mandate is revoked, so nothing is posted.",
+    "total_posted_after_ending": "1000.00"
+  }
+}
