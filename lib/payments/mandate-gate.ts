@@ -39,6 +39,8 @@ export class MandateGate {
   #invoices: Map<string, Invoice>;
   #ledger: DemoLedger;
   #held: Map<string, Decision> = new Map();
+  /** What went out with no person involved, per calendar month ("YYYY-MM"), in cents. */
+  #automaticCentsByMonth = new Map<string, number>();
   #approvals: ApprovalRecord[] = [];
   #events: MandateEvent[] = [];
 
@@ -46,7 +48,8 @@ export class MandateGate {
     // Fail early if the mandate itself is not usable.
     parseAmount(mandate.limits.approval_threshold);
     parseAmount(mandate.limits.hard_cap_per_payment);
-    parseAmount(mandate.limits.total_mandate);
+    if (mandate.limits.total_mandate !== undefined) parseAmount(mandate.limits.total_mandate);
+    if (mandate.limits.monthly_total !== undefined) parseAmount(mandate.limits.monthly_total);
     this.#mandate = structuredClone(mandate);
     this.#invoices = new Map(invoices.map((i) => [i.invoice_id, structuredClone(i)]));
     this.#ledger = new DemoLedger(mandate.account.account_id, mandate.account.currency);
@@ -84,6 +87,11 @@ export class MandateGate {
       return structuredClone(held);
     }
     const ledger_entry = this.#post(result.invoice, proposal.on_date);
+    const month = proposal.on_date.slice(0, 7);
+    this.#automaticCentsByMonth.set(
+      month,
+      (this.#automaticCentsByMonth.get(month) ?? 0) + parseAmount(result.invoice.amount),
+    );
     return {
       ...base,
       ...result.seen,
@@ -245,19 +253,37 @@ export class MandateGate {
     }
     pass("hard_cap_per_payment", "The amount is not above the hard cap per payment.");
 
-    // All payments together stay inside the mandate total.
-    const remaining = parseAmount(m.limits.total_mandate) - this.#ledger.totalPostedCents();
-    if (amountCents > remaining) {
-      return refuse(
-        "total_mandate",
-        `Only ${m.limits.currency} ${formatAmount(Math.max(remaining, 0))} is left under the mandate total.`,
-        seen,
-      );
+    // All payments together stay inside the mandate total, if the mandate has one.
+    if (m.limits.total_mandate !== undefined) {
+      const remaining = parseAmount(m.limits.total_mandate) - this.#ledger.totalPostedCents();
+      if (amountCents > remaining) {
+        return refuse(
+          "total_mandate",
+          `Only ${m.limits.currency} ${formatAmount(Math.max(remaining, 0))} is left under the mandate total.`,
+          seen,
+        );
+      }
+      pass("total_mandate", "The amount fits inside what is left of the mandate total.");
     }
-    pass("total_mandate", "The amount fits inside what is left of the mandate total.");
+
+    // What goes out with no person involved in one calendar month stays inside the monthly
+    // total, if the mandate has one. A payment above the approval threshold is signed by a
+    // person, so it is not stopped here and does not use up the monthly total.
+    const threshold = parseAmount(m.limits.approval_threshold);
+    if (m.limits.monthly_total !== undefined && amountCents <= threshold) {
+      const month = on_date.slice(0, 7);
+      const left = parseAmount(m.limits.monthly_total) - (this.#automaticCentsByMonth.get(month) ?? 0);
+      if (amountCents > left) {
+        return refuse(
+          "monthly_total",
+          `Only ${m.limits.currency} ${formatAmount(Math.max(left, 0))} is left of the monthly total for ${month}.`,
+          seen,
+        );
+      }
+      pass("monthly_total", `The amount fits inside what is left of the monthly total for ${month}.`);
+    }
 
     // Above the approval threshold, a human decides.
-    const threshold = parseAmount(m.limits.approval_threshold);
     if (amountCents > threshold) {
       if (!approved) {
         const reason = `The amount is above the approval threshold of ${m.limits.currency} ${m.limits.approval_threshold}. A human must approve.`;
@@ -306,6 +332,9 @@ export class MandateGate {
   }
 
   remainingUnderMandate(): string {
+    if (this.#mandate.limits.total_mandate === undefined) {
+      throw new Error("This mandate has no overall total.");
+    }
     const left = parseAmount(this.#mandate.limits.total_mandate) - this.#ledger.totalPostedCents();
     return formatAmount(Math.max(left, 0));
   }

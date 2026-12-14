@@ -13,7 +13,10 @@ export type Mandate = {
     currency: string;
     approval_threshold: string;
     hard_cap_per_payment: string;
-    total_mandate: string;
+    /** Most that may go out under the mandate over its whole life. Optional. */
+    total_mandate?: string;
+    /** Most that may go out with no person involved in one calendar month. Optional. */
+    monthly_total?: string;
   };
   valid_from: string;
   expires_on: string;
@@ -54,6 +57,7 @@ export type RuleId =
   | "allowed_payees"
   | "hard_cap_per_payment"
   | "total_mandate"
+  | "monthly_total"
   | "approval_threshold"
   | "approver"
   | "held_payment";

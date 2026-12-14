@@ -168,6 +168,30 @@ describe("approval when the mandate is still in force", () => {
   });
 });
 
+describe("the monthly total and payments a person signs", () => {
+  const withMonthly = {
+    ...demoMandate,
+    limits: { currency: "EUR", approval_threshold: "500.00", hard_cap_per_payment: "1500.00", monthly_total: "600.00" },
+  };
+
+  it("holds a payment above the threshold even when the monthly total is nearly used up", () => {
+    const s = new MandateGate(withMonthly, [invoice("A-1", "450.00"), invoice("H-1", "1200.00")]);
+    expect(s.submit({ agent_id: AGENT, invoice_id: "A-1", on_date: "2027-01-15" }).decision).toBe("paid");
+    expect(s.submit({ agent_id: AGENT, invoice_id: "H-1", on_date: "2027-01-15" }).decision).toBe("held");
+  });
+
+  it("does not let a payment a person signed use up the monthly total", () => {
+    const s = new MandateGate(withMonthly, [invoice("H-1", "1200.00"), invoice("A-1", "450.00"), invoice("A-2", "200.00")]);
+    s.submit({ agent_id: AGENT, invoice_id: "H-1", on_date: "2027-01-15" });
+    expect(s.approve({ approver_id: APPROVER, invoice_id: "H-1", decided_at: AT }).outcome).toBe("approved");
+    expect(s.submit({ agent_id: AGENT, invoice_id: "A-1", on_date: "2027-01-15" }).decision).toBe("paid");
+    const last = s.submit({ agent_id: AGENT, invoice_id: "A-2", on_date: "2027-01-15" });
+    expect(last.decision).toBe("refused");
+    expect(last.failed_rule).toBe("monthly_total");
+    expect(s.totalPosted()).toBe("1650.00");
+  });
+});
+
 describe("revocation", () => {
   it("can only be done by the human approver, not by the agent", () => {
     const s = afterTheRun();

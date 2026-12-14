@@ -22,6 +22,12 @@ bank connection, no employer data.
 Build steps 1 to 3 of 8 are done: the data, the Mandate Gate with the demo
 ledger, and approval and revocation. There is no AI in the project yet.
 
+Direction since 14 December 2026: MandatePay stress-tests a payment mandate
+before the CFO signs it. The first piece of that is in `lib/replay/`: past
+payments are replayed, in date order, through the same Mandate Gate that
+later enforces the mandate. A replay shows what would have run with no person
+involved. It does not show that a mandate is safe.
+
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | The data: mandate, five invoices, expected results | Done |

@@ -73,7 +73,7 @@ export default function Home() {
       <ul className="facts">
         <li>Approval needed above {euro(limits.approval_threshold)}</li>
         <li>Never more than {euro(limits.hard_cap_per_payment)} in one payment</li>
-        <li>Never more than {euro(limits.total_mandate)} in total</li>
+        <li>Never more than {euro(limits.total_mandate ?? "0.00")} in total</li>
         <li>
           Allowed payees:{" "}
           {run.mandate.allowed_payees.map((p) => p.name).join(", ")}

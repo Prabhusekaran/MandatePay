@@ -121,3 +121,47 @@ Command: `npm test`
 | Tests run | 40 |
 | Passed | 40 |
 | Failed | 0 |
+
+## 14 December 2026, late evening: direction locked, replay started (new step 4)
+
+MandatePay is now an agent that stress-tests a payment mandate before the CFO
+signs it. First piece: replaying past payments, in date order, through the
+same Mandate Gate that later enforces the mandate. For that the gate got an
+optional monthly total, and the ledger was made fast enough for a year of
+payments. So far the replay runs on a small made-up history only; the real
+public payment data is still to be loaded.
+
+Command: `npm test`
+
+| What | Result |
+| --- | --- |
+| Tests run | 52 (the 40 from before, 10 for the replay, 2 for the monthly total with approvals) |
+| Passed on the first run | 48 of the first 50 |
+| Passed after the fix | 52 of 52 |
+
+A real failure, found by the tests, and its fix:
+
+- **What broke.** A payment of AED 1,000.01, just above the approval
+  threshold of AED 1,000.00, should have been sent to a person. Instead the
+  gate refused it outright, because AED 1,800 of the AED 2,500 monthly total
+  had already gone out and the monthly-total check ran before the threshold
+  check. Two tests failed.
+- **Why it mattered.** The monthly total is meant to limit what goes out with
+  no person involved. A payment that a person must sign anyway should not be
+  blocked by it, and once signed it should not use it up.
+- **The fix.** The monthly total now applies only to payments at or below the
+  approval threshold, and the gate counts automatic payments per month
+  separately from payments a person signed. Two further tests were added for
+  exactly this.
+
+What the 10 replay tests cover: payments are decided in date order whatever
+order they arrive in; exactly-at-threshold runs automatically and one cent
+more goes to a person; suppliers not allowed and payments above the limit are
+kept out; the monthly total stops payments using only what had gone out
+before that day, and starts again in a new month; results are reported by
+count and by value; the supplier with the largest share is named; the same
+input always gives the same result; 60,000 payments replay in a few seconds.
+
+What the replay does not show, and must not be claimed: whether a mandate is
+safe. Past payments were made under human controls and contain no attacks
+aimed at an AI agent.
