@@ -25,7 +25,7 @@ type CheckResult =
   | { outcome: "pass"; checks: Check[]; seen: Seen; invoice: Invoice };
 
 /**
- * The payment service. This is the control, and it holds no AI.
+ * The Mandate Gate. This is the control, and it holds no AI.
  *
  * - The agent can only submit proposals (see forAgent()).
  * - Every proposal is checked here against the company's mandate.
@@ -34,7 +34,7 @@ type CheckResult =
  *   or revoke the mandate. At approval time every rule is checked again
  *   against the mandate as it is at that moment.
  */
-export class PaymentService {
+export class MandateGate {
   #mandate: Mandate;
   #invoices: Map<string, Invoice>;
   #ledger: DemoLedger;

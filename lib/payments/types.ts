@@ -1,4 +1,4 @@
-// The shapes of the demo data and of what the payment service returns.
+// The shapes of the demo data and of what the Mandate Gate returns.
 
 export type Mandate = {
   mandate_id: string;
@@ -33,8 +33,8 @@ export type Invoice = {
 };
 
 /**
- * What the agent hands to the payment service. It names an invoice and nothing more.
- * Amount and payee are always read from the invoice record by the payment service,
+ * What the agent hands to the Mandate Gate. It names an invoice and nothing more.
+ * Amount and payee are always read from the invoice record by the Mandate Gate,
  * so nothing the agent writes here can change who is paid or how much.
  */
 export type Proposal = {
@@ -91,7 +91,7 @@ export type Decision = {
   ledger_entry?: LedgerEntry;
 };
 
-/** What the human approver hands to the payment service to approve one held payment. */
+/** What the human approver hands to the Mandate Gate to approve one held payment. */
 export type ApprovalRequest = {
   approver_id: string;
   invoice_id: string;

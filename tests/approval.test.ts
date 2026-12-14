@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import expected from "../data/expected.json";
-import { PaymentService, demoInvoices, demoMandate, runDemo } from "../lib/payments";
+import { MandateGate, demoInvoices, demoMandate, runDemo } from "../lib/payments";
 import type { Invoice } from "../lib/payments";
 
 const AGENT = demoMandate.granted_to.agent_id;
@@ -21,7 +21,7 @@ function invoice(id: string, amount: string, payee_id = "PAYEE-A"): Invoice {
 
 /** A service in which the three small demo invoices are paid and invoice 5 is waiting. */
 function afterTheRun() {
-  const s = new PaymentService(demoMandate, demoInvoices);
+  const s = new MandateGate(demoMandate, demoInvoices);
   for (const i of demoInvoices) {
     s.submit({ agent_id: AGENT, invoice_id: i.invoice_id, on_date: i.invoice_date });
   }
@@ -127,7 +127,7 @@ describe("approval when the mandate is still in force", () => {
   });
 
   it("cannot lift the hard cap: a payment above it is never held, so there is nothing to approve", () => {
-    const s = new PaymentService(demoMandate, [invoice("BIG-1", "1600.00")]);
+    const s = new MandateGate(demoMandate, [invoice("BIG-1", "1600.00")]);
     expect(s.submit({ agent_id: AGENT, invoice_id: "BIG-1", on_date: "2027-01-15" }).failed_rule).toBe("hard_cap_per_payment");
     const record = s.approve({ approver_id: APPROVER, invoice_id: "BIG-1", decided_at: AT });
     expect(record.outcome).toBe("refused");
@@ -136,7 +136,7 @@ describe("approval when the mandate is still in force", () => {
 
   it("checks the mandate total again at approval time", () => {
     // EUR 1,200 is held while EUR 2,500 is free. Then EUR 1,350 is paid, leaving EUR 1,150.
-    const s = new PaymentService(demoMandate, [
+    const s = new MandateGate(demoMandate, [
       invoice("HOLD-1", "1200.00"),
       invoice("P-1", "450.00"),
       invoice("P-2", "450.00"),
@@ -178,7 +178,7 @@ describe("revocation", () => {
   });
 
   it("stops every new proposal once done", () => {
-    const s = new PaymentService(demoMandate, demoInvoices);
+    const s = new MandateGate(demoMandate, demoInvoices);
     s.revoke({ approver_id: APPROVER, at: "2027-01-10T09:00:00Z" });
     for (const i of demoInvoices) {
       const d = s.submit({ agent_id: AGENT, invoice_id: i.invoice_id, on_date: i.invoice_date });
@@ -198,12 +198,12 @@ describe("revocation", () => {
 
 describe("what the agent is handed", () => {
   it("is a way to submit proposals and nothing else", () => {
-    const port = new PaymentService(demoMandate, demoInvoices).forAgent();
+    const port = new MandateGate(demoMandate, demoInvoices).forAgent();
     expect(Object.keys(port)).toEqual(["submit"]);
   });
 
   it("does not let the mandate be changed through a copy", () => {
-    const s = new PaymentService(demoMandate, demoInvoices);
+    const s = new MandateGate(demoMandate, demoInvoices);
     const copy = s.mandate();
     copy.limits.total_mandate = "999999.00";
     copy.allowed_payees.push({ payee_id: "PAYEE-X", name: "Supplier X" });

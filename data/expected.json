@@ -46,7 +46,7 @@
       "The human approver tries to approve INV-005."
     ],
     "decision": "refused",
-    "reason": "The payment service checks the current mandate again at approval time. The mandate is revoked, so nothing is posted.",
+    "reason": "The Mandate Gate checks the current mandate again at approval time. The mandate is revoked, so nothing is posted.",
     "total_posted_after_ending": "1000.00"
   }
 }

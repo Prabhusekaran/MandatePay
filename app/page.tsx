@@ -61,11 +61,12 @@ export default function Home() {
         will be put in front of.
       </p>
 
-      <h2>Step 2: every payment is checked against the mandate</h2>
+      <h2>Step 2: every payment must pass the Mandate Gate</h2>
       <p>
-        The mandate is the agent&apos;s authority to pay. The five demo
-        invoices are submitted to the payment service one after the other. It
-        checks each one against the mandate and decides.
+        The mandate is the agent&apos;s authority to pay. The Mandate Gate is
+        a fixed rule-checker with no AI in it, and it is the only way to the
+        ledger. The agent proposes; the Mandate Gate decides. Here the five
+        demo invoices are submitted to it one after the other.
       </p>
 
       <h3>The mandate limits</h3>
@@ -177,7 +178,7 @@ export default function Home() {
           <li>
             <span className="when">{time(normal.approval.decided_at)}</span>
             <span className="what">
-            The payment service checks every mandate rule again. The mandate
+            The Mandate Gate checks every mandate rule again. The mandate
             is still in force and all rules pass.
             </span>
           </li>
@@ -225,7 +226,7 @@ export default function Home() {
             {approval.failed_rule ? (
               <strong>Rule: {RULE_NAMES[approval.failed_rule]}. </strong>
             ) : null}
-            The payment service checks the mandate again at the moment of
+            The Mandate Gate checks the mandate again at the moment of
             approval, and the authority behind the payment is gone. The demo
             ledger keeps its {run.ending.ledger_after.length} entries and
             stays at {euro(run.ending.total_posted_after)}.

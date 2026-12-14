@@ -4,7 +4,12 @@ A record of every test run that counts, kept from build step 2 on. The
 numbers in the pitch deck come from this file. Nothing here is estimated:
 each line is copied from a run.
 
-## 14 December 2026, build step 2 (payment service and demo ledger, no AI)
+A note on names: the Mandate Gate was called the "payment service" until the
+evening of 14 December 2026. It was renamed because "payment service" already
+means something else in payments. The entries below use the new name
+throughout; the code it describes is the same.
+
+## 14 December 2026, build step 2 (Mandate Gate and demo ledger, no AI)
 
 Command: `npm test`
 
@@ -44,10 +49,10 @@ Problems found in this step, and what was done:
 - The test tool could not be installed next to the Node 20 type definitions
   the project started with. Fixed by moving the type definitions to Node 22,
   the version the code runs on here. This was a tooling problem, not a fault
-  in the payment service.
+  in the Mandate Gate.
 - The code checker (`npm run lint`) was also reading Amplify's build output
   and reported errors there. Fixed by leaving that folder out.
-- No fault was found in the payment service itself in this step.
+- No fault was found in the Mandate Gate itself in this step.
 
 Not measured yet: time per task and cost per task. Step 2 makes no AI model
 calls, so its running cost per task is zero.
@@ -94,12 +99,25 @@ Prabhu read the step 3 page and found it unclear: it only showed the
 off-switch case, so it looked as if invoice 5 could never be paid. The page
 now shows two cases side by side: the normal case (the person approves and
 invoice 5 is paid) as a separate example, and the off-switch case, which is
-how the demo run ends. The payment service itself was not changed.
+how the demo run ends. The Mandate Gate itself was not changed.
 
 Command: `npm test`
 
 | What | Result |
 | --- | --- |
 | Tests run | 40 (2 new: the normal case pays invoice 5, and it does not touch the demo run) |
+| Passed | 40 |
+| Failed | 0 |
+
+## 14 December 2026, renamed to Mandate Gate
+
+The control was renamed from "payment service" to "Mandate Gate" in the code,
+the tests, the data notes, the README and the page. No rule was changed.
+
+Command: `npm test`
+
+| What | Result |
+| --- | --- |
+| Tests run | 40 |
 | Passed | 40 |
 | Failed | 0 |

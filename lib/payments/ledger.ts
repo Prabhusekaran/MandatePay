@@ -4,7 +4,7 @@ import type { LedgerEntry } from "./types";
 /**
  * The simulated euro ledger for the one demo account. No real money.
  *
- * This class is used by the payment service only. It is not exported from
+ * This class is used by the Mandate Gate only. It is not exported from
  * lib/payments/index.ts, so the agent and the screen cannot reach post().
  * They only ever see copies of the entries.
  */

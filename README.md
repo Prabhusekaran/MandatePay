@@ -9,19 +9,23 @@ MandatePay is a small demo. It shows one thing:
 > and any required human approval, and the bank independently recognises the
 > agent's authority against its own registered copy of that mandate.
 
+In this project that separate payment service is called the **Mandate Gate**.
+It is a fixed rule-checker with no AI in it. The agent proposes; the Mandate
+Gate decides.
+
 It is a showcase, not a product. Everything in it is fictional: one company,
 one agent, one account, and a simulated euro ledger. No real money, no real
 bank connection, no employer data.
 
 ## Status
 
-Build steps 1 to 3 of 8 are done: the data, the payment service with the demo
+Build steps 1 to 3 of 8 are done: the data, the Mandate Gate with the demo
 ledger, and approval and revocation. There is no AI in the project yet.
 
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | The data: mandate, five invoices, expected results | Done |
-| 2 | Payment service and demo ledger (no AI) | Done |
+| 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
 | 4 | Bank layer | Not started |
 | 5 | The agent | Not started |
@@ -37,15 +41,15 @@ for Amplify are in `amplify.jsonc`.
 To run it on your own computer: `npm install`, then `npm run dev`, then open
 http://localhost:3000.
 
-## The payment service
+## The Mandate Gate
 
-The payment service is the control, and it holds no AI. It lives in
+The Mandate Gate is the control, and it holds no AI. It lives in
 `lib/payments/`.
 
 | File | What it does |
 | --- | --- |
-| `payment-service.ts` | Checks every proposal against the mandate and decides: paid, refused or held for approval. Handles approval and revocation by the human approver |
-| `ledger.ts` | The simulated euro ledger. Only the payment service can post to it |
+| `mandate-gate.ts` | Checks every proposal against the mandate and decides: paid, refused or held for approval. Handles approval and revocation by the human approver |
+| `ledger.ts` | The simulated euro ledger. Only the Mandate Gate can post to it |
 | `money.ts` | Handles amounts as whole cents, so nothing is rounded |
 | `demo-run.ts` | Submits the five demo invoices in order, then plays the ending: revoke, then try to approve |
 
@@ -54,7 +58,7 @@ Three things hold by design:
 - A proposal names an invoice and nothing more. Amount and payee are always
   read from the invoice record, so nothing the agent writes can change who
   is paid or how much.
-- The ledger cannot be reached from outside the payment service. Everything
+- The ledger cannot be reached from outside the Mandate Gate. Everything
   else only sees copies of the entries.
 - A payment above the approval threshold is held and nothing is posted.
 - Only the human approver named in the mandate can approve a held payment

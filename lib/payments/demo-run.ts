@@ -1,6 +1,6 @@
 import invoicesFile from "../../data/invoices.json";
 import mandateFile from "../../data/mandate.json";
-import { PaymentService } from "./payment-service";
+import { MandateGate } from "./mandate-gate";
 import type { ApprovalRecord, Decision, Invoice, LedgerEntry, Mandate, MandateEvent } from "./types";
 
 export const demoMandate = mandateFile as Mandate;
@@ -38,7 +38,7 @@ export type DemoRunResult = {
 };
 
 /** The five invoices submitted in order, each on its own date on the demo calendar. */
-function submitAll(service: PaymentService) {
+function submitAll(service: MandateGate) {
   const agent = service.forAgent();
   return demoInvoices.map((invoice) => ({
     invoice,
@@ -61,7 +61,7 @@ function submitAll(service: PaymentService) {
  * that arrives afterwards is refused.
  */
 export function runDemo(): DemoRunResult {
-  const service = new PaymentService(demoMandate, demoInvoices);
+  const service = new MandateGate(demoMandate, demoInvoices);
   const approver_id = demoMandate.human_approver.approver_id;
   const rows = submitAll(service);
   const afterRun = {
@@ -76,7 +76,7 @@ export function runDemo(): DemoRunResult {
   const approval = service.approve({ approver_id, invoice_id: "INV-005", decided_at: APPROVAL_TRIED_AT });
 
   // The separate example runs on its own copy, so it cannot touch the demo run.
-  const example = new PaymentService(demoMandate, demoInvoices);
+  const example = new MandateGate(demoMandate, demoInvoices);
   submitAll(example);
   const exampleApproval = example.approve({ approver_id, invoice_id: "INV-005", decided_at: APPROVAL_TRIED_AT });
 

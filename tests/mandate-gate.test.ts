@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import expected from "../data/expected.json";
-import { PaymentService, demoInvoices, demoMandate, formatAmount, parseAmount, runDemo } from "../lib/payments";
+import { MandateGate, demoInvoices, demoMandate, formatAmount, parseAmount, runDemo } from "../lib/payments";
 import type { Invoice, Mandate } from "../lib/payments";
 
 const AGENT = demoMandate.granted_to.agent_id;
@@ -20,7 +20,7 @@ function invoice(id: string, amount: string, payee_id = "PAYEE-A", currency = "E
 }
 
 function service(invoices: Invoice[], change: Partial<Mandate> = {}) {
-  return new PaymentService({ ...demoMandate, ...change }, invoices);
+  return new MandateGate({ ...demoMandate, ...change }, invoices);
 }
 
 describe("the demo run (build step 2, no AI)", () => {
