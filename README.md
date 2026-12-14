@@ -15,7 +15,7 @@ bank connection, no employer data.
 
 ## Status
 
-Build step 1 of 8: the data. No code yet.
+Build step 1 of 8 is done (the data). The web app is an empty shell so far.
 
 | Step | What | Status |
 | --- | --- | --- |
@@ -27,6 +27,14 @@ Build step 1 of 8: the data. No code yet.
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
 | 8 | Video, pitch deck, summary report | Not started |
+
+## The web app
+
+A Next.js app written in TypeScript, hosted on AWS Amplify. Its settings
+for Amplify are in `amplify.jsonc`.
+
+To run it on your own computer: `npm install`, then `npm run dev`, then open
+http://localhost:3000.
 
 ## What is in `data/`
 

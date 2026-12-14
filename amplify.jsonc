@@ -1,0 +1,10 @@
+{
+  // AWS Amplify Gen 3 settings for MandatePay.
+  // The app name is also the name in its amplify.app web address.
+  "name": "mandatepay",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}
