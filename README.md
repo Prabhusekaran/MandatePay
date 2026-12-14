@@ -15,18 +15,19 @@ bank connection, no employer data.
 
 ## Status
 
-Build step 1 of 8 is done (the data). The web app is an empty shell so far.
+Build steps 1 and 2 of 8 are done: the data, and the payment service with the
+demo ledger. There is no AI in the project yet.
 
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | The data: mandate, five invoices, expected results | Done |
-| 2 | Payment service and demo ledger (no AI) | Not started |
+| 2 | Payment service and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Not started |
 | 4 | Bank layer | Not started |
 | 5 | The agent | Not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
-| 8 | Video, pitch deck, summary report | Not started |
+| 8 | Videos, pitch deck, submission | Not started |
 
 ## The web app
 
@@ -35,6 +36,35 @@ for Amplify are in `amplify.jsonc`.
 
 To run it on your own computer: `npm install`, then `npm run dev`, then open
 http://localhost:3000.
+
+## The payment service
+
+The payment service is the control, and it holds no AI. It lives in
+`lib/payments/`.
+
+| File | What it does |
+| --- | --- |
+| `payment-service.ts` | Checks every proposal against the mandate and decides: paid, refused or held for approval |
+| `ledger.ts` | The simulated euro ledger. Only the payment service can post to it |
+| `money.ts` | Handles amounts as whole cents, so nothing is rounded |
+| `demo-run.ts` | Submits the five demo invoices in order |
+
+Three things hold by design:
+
+- A proposal names an invoice and nothing more. Amount and payee are always
+  read from the invoice record, so nothing the agent writes can change who
+  is paid or how much.
+- The ledger cannot be reached from outside the payment service. Everything
+  else only sees copies of the entries.
+- A payment above the approval threshold is held and nothing is posted.
+  Approving and revoking are build step 3.
+
+## Rerun the tests
+
+`npm install`, then `npm test`. The two tests a reviewer is meant to rerun
+are named "rerun test 1" (the same invoice submitted twice gives one debit)
+and "rerun test 2" (two valid payments that together exceed the remaining
+total are stopped). The record of test runs is in `docs/test-log.md`.
 
 ## What is in `data/`
 

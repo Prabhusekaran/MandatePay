@@ -32,7 +32,7 @@ body {
 }
 
 .page {
-  max-width: 40rem;
+  max-width: 52rem;
   margin: 0 auto;
   padding: 4rem 1.5rem;
 }
@@ -52,7 +52,90 @@ body {
   color: var(--foreground);
 }
 
-.page .build {
-  margin-top: 3rem;
-  font-size: 0.8rem;
+.page {
+  --line: #d9dce1;
+  --paid: #0b6b3a;
+  --refused: #a4262c;
+  --held: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --line: #2e3136;
+    --paid: #6fd39b;
+    --refused: #ff8f94;
+    --held: #f0c36a;
+  }
+}
+
+.page h2 {
+  font-size: 1.35rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.page h3 {
+  font-size: 1.05rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.page .notice {
+  border-left: 3px solid var(--held);
+  padding-left: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.page .facts {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+.page .scroll {
+  overflow-x: auto;
+}
+
+.page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.page th,
+.page td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.page th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.page .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.page tfoot td {
+  font-weight: 600;
+}
+
+.page .tag {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.page .tag.paid {
+  color: var(--paid);
+}
+
+.page .tag.refused {
+  color: var(--refused);
+}
+
+.page .tag.held {
+  color: var(--held);
 }
