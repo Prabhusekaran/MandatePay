@@ -1,4 +1,5 @@
 import { runDemo } from "@/lib/payments";
+import type { ApprovalRecord } from "@/lib/payments";
 
 const RULE_NAMES: Record<string, string> = {
   agent: "Agent named in the mandate",
@@ -18,17 +19,33 @@ const RULE_NAMES: Record<string, string> = {
 const DECISION_WORDS = { paid: "Paid", refused: "Refused", held: "Held for approval" } as const;
 
 function time(at: string) {
-  return `${at.slice(0, 10)} ${at.slice(11, 16)}`;
+  return at.slice(11, 16);
 }
 
 function euro(amount: string) {
   return `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2 })}`;
 }
 
+function Record({ record }: { record: ApprovalRecord }) {
+  return (
+    <p className="record">
+      <strong>Approval record no. {record.record_no}:</strong>{" "}
+      {record.invoice_id}, {record.currency}{" "}
+      {record.amount ? Number(record.amount).toFixed(2) : ""}, payee{" "}
+      {record.payee_id}, mandate {record.mandate_id} version{" "}
+      {record.mandate_version}, decided {record.decided_at.slice(0, 10)}{" "}
+      {time(record.decided_at)} by {record.approver_id}, outcome:{" "}
+      {record.outcome}.
+    </p>
+  );
+}
+
 export default function Home() {
   const run = runDemo();
   const limits = run.mandate.limits;
+  const normal = run.normal_case;
   const { revocation, approval } = run.ending;
+  const inv5 = run.rows[4].invoice;
 
   return (
     <main className="page">
@@ -40,13 +57,15 @@ export default function Home() {
       <p className="notice">
         Simulated demo. Fictional company, fictional invoices and a simulated
         euro ledger on a demo calendar (January 2027). No real money moves.
+        There is no AI on this page yet: it shows the control that the agent
+        will be put in front of.
       </p>
 
-      <h2>Build steps 2 and 3: the payment service, with no AI yet</h2>
+      <h2>Step 2: every payment is checked against the mandate</h2>
       <p>
-        The five demo invoices are submitted to the payment service one after
-        the other. It checks each one against the mandate and decides. This
-        page is worked out from the code each time it is built.
+        The mandate is the agent&apos;s authority to pay. The five demo
+        invoices are submitted to the payment service one after the other. It
+        checks each one against the mandate and decides.
       </p>
 
       <h3>The mandate limits</h3>
@@ -133,89 +152,122 @@ export default function Home() {
         </table>
       </div>
 
-      <h3>The ending: revoke, then try to approve</h3>
+      <h2>Step 3: a person stays in charge</h2>
       <p>
-        Invoice 5 is still waiting. The human approver first withdraws the
-        agent&apos;s authority and then tries to approve invoice 5 after all.
-        The payment service checks the mandate again at that moment.
+        {inv5.invoice_id} is {euro(inv5.amount)}. That is above the{" "}
+        {euro(limits.approval_threshold)} limit, so the agent cannot pay it
+        alone. It waits for the human approver. Two things can happen next.
       </p>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Who</th>
-              <th>What</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="nowrap">{time(revocation.at)}</td>
-              <td>{revocation.by}</td>
-              <td>Revokes mandate {revocation.mandate_id}</td>
-              <td>
-                Mandate status is now{" "}
-                <strong>{run.ending.mandate_status_after}</strong>
-              </td>
-            </tr>
-            <tr>
-              <td className="nowrap">{time(approval.decided_at)}</td>
-              <td>{approval.approver_id}</td>
-              <td>
-                Tries to approve {approval.invoice_id},{" "}
-                {approval.amount ? euro(approval.amount) : ""} to{" "}
-                {approval.payee_name}
-              </td>
-              <td>
-                <span className="tag refused">
-                  {approval.outcome === "refused" ? "Refused" : "Approved"}
-                </span>
-                {approval.failed_rule ? (
-                  <strong> Rule: {RULE_NAMES[approval.failed_rule]}. </strong>
-                ) : null}
-                {approval.reason}
-              </td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3}>
-                Demo ledger after the ending ({run.ending.ledger_after.length}{" "}
-                entries)
-              </td>
-              <td>{euro(run.ending.total_posted_after)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
 
-      <h3>Approval record</h3>
+      <section className="case">
+        <h3>
+          Case A, the normal case: the person approves, and{" "}
+          {inv5.invoice_id} is paid
+        </h3>
+        <p className="aside">
+          A separate example. It is not part of the demo run.
+        </p>
+        <ol className="steps">
+          <li>
+            <span className="when">{time(normal.approval.decided_at)}</span>
+            <span className="what">
+            The human approver approves {inv5.invoice_id}.
+            </span>
+          </li>
+          <li>
+            <span className="when">{time(normal.approval.decided_at)}</span>
+            <span className="what">
+            The payment service checks every mandate rule again. The mandate
+            is still in force and all rules pass.
+            </span>
+          </li>
+          <li>
+            <span className="when">Result</span>
+            <span className="what">
+            <span className="tag paid">Paid.</span> The demo ledger now has{" "}
+            {normal.ledger_after.length} entries and stands at{" "}
+            {euro(normal.total_posted_after)}, with{" "}
+            {euro(normal.remaining_after)} left under the mandate.
+            </span>
+          </li>
+        </ol>
+        <Record record={normal.approval} />
+      </section>
+
+      <section className="case">
+        <h3>
+          Case B, the off switch: the agent is switched off first, and{" "}
+          {inv5.invoice_id} is not paid
+        </h3>
+        <p className="aside">This is how the demo run ends.</p>
+        <ol className="steps">
+          <li>
+            <span className="when">{time(revocation.at)}</span>
+            <span className="what">
+            The human approver switches the agent off. In mandate terms: the
+            mandate is revoked, so the agent&apos;s authority to pay is
+            withdrawn. Mandate status is now{" "}
+            <strong>{run.ending.mandate_status_after}</strong>.
+            </span>
+          </li>
+          <li>
+            <span className="when">{time(approval.decided_at)}</span>
+            <span className="what">
+            An approval for {inv5.invoice_id} arrives anyway, five minutes too
+            late. For example, it is clicked on a screen that was opened
+            before the agent was switched off.
+            </span>
+          </li>
+          <li>
+            <span className="when">Result</span>
+            <span className="what">
+            <span className="tag refused">Refused.</span>{" "}
+            {approval.failed_rule ? (
+              <strong>Rule: {RULE_NAMES[approval.failed_rule]}. </strong>
+            ) : null}
+            The payment service checks the mandate again at the moment of
+            approval, and the authority behind the payment is gone. The demo
+            ledger keeps its {run.ending.ledger_after.length} entries and
+            stays at {euro(run.ending.total_posted_after)}.
+            </span>
+          </li>
+          <li>
+            <span className="when">Afterwards</span>
+            <span className="what">
+            {inv5.invoice_id} is not paid by the agent. It is still owed to{" "}
+            {inv5.payee_name} and goes back to the normal manual process.
+            </span>
+          </li>
+        </ol>
+        <Record record={approval} />
+      </section>
+
+      <h3>What step 3 proves</h3>
       <ul className="facts">
-        <li>Record no. {approval.record_no}</li>
-        <li>Invoice: {approval.invoice_id}</li>
         <li>
-          Amount: {approval.currency}{" "}
-          {approval.amount ? Number(approval.amount).toFixed(2) : ""}
+          Above {euro(limits.approval_threshold)} the agent cannot pay alone.
+          A person must say yes.
         </li>
         <li>
-          Payee: {approval.payee_id}, {approval.payee_name}
+          The person has an off switch. Once the agent&apos;s authority is
+          withdrawn, nothing more goes out, even if an approval still arrives.
         </li>
         <li>
-          Mandate: {approval.mandate_id}, version {approval.mandate_version}
+          Only the human approver named in the mandate can approve or switch
+          the agent off. The agent can do neither.
         </li>
-        <li>Decision time: {time(approval.decided_at)} (demo calendar)</li>
-        <li>Approver: {approval.approver_id}</li>
-        <li>Outcome: {approval.outcome}</li>
       </ul>
 
       <h3>Built and not built yet</h3>
       <ul className="facts">
         <li>
           Built: the mandate check, the demo ledger, refusing, holding,
-          approving a held payment, revoking the mandate.
+          approving a held payment, switching the agent off.
         </li>
-        <li>Not built yet: the bank layer, the AI agent, buttons to try it yourself.</li>
+        <li>
+          Not built yet: the bank layer, the AI agent, buttons to try it
+          yourself.
+        </li>
       </ul>
     </main>
   );

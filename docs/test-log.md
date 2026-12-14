@@ -87,3 +87,19 @@ Problems found in this step: none. All 38 tests passed on the first run.
 
 Still not measured: time per task and cost per task. Steps 2 and 3 make no
 AI model calls.
+
+## 14 December 2026, step 3 page rebuilt after a first reading
+
+Prabhu read the step 3 page and found it unclear: it only showed the
+off-switch case, so it looked as if invoice 5 could never be paid. The page
+now shows two cases side by side: the normal case (the person approves and
+invoice 5 is paid) as a separate example, and the off-switch case, which is
+how the demo run ends. The payment service itself was not changed.
+
+Command: `npm test`
+
+| What | Result |
+| --- | --- |
+| Tests run | 40 (2 new: the normal case pays invoice 5, and it does not touch the demo run) |
+| Passed | 40 |
+| Failed | 0 |

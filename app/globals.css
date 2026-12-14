@@ -143,3 +143,53 @@ body {
 .page .nowrap {
   white-space: nowrap;
 }
+
+.page .case {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.page .case h3 {
+  margin: 0 0 0.25rem;
+}
+
+.page .aside {
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+.page .steps {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.page .steps li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  column-gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.page .when {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.page .what {
+  color: var(--foreground);
+}
+
+@media (max-width: 30rem) {
+  .page .steps li {
+    grid-template-columns: 1fr;
+  }
+}
+
+.page .record {
+  font-size: 0.85rem;
+  margin: 0;
+}

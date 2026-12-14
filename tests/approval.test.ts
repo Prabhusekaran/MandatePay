@@ -66,6 +66,24 @@ describe("the ending of the demo (build step 3)", () => {
   });
 });
 
+describe("the normal case shown on the page (a separate example)", () => {
+  const run = runDemo();
+
+  it("pays invoice 5 when the human approver approves while the mandate is in force", () => {
+    expect(run.normal_case.approval.outcome).toBe("approved");
+    expect(run.normal_case.ledger_after).toHaveLength(4);
+    expect(run.normal_case.ledger_after[3]).toMatchObject({ invoice_id: "INV-005", amount: "1200.00" });
+    expect(run.normal_case.total_posted_after).toBe("2200.00");
+    expect(run.normal_case.remaining_after).toBe("300.00");
+  });
+
+  it("does not touch the demo run, whose ledger stays at EUR 1,000.00", () => {
+    expect(run.total_posted).toBe("1000.00");
+    expect(run.ending.total_posted_after).toBe("1000.00");
+    expect(run.ending.ledger_after).toHaveLength(3);
+  });
+});
+
 describe("approval when the mandate is still in force", () => {
   it("posts invoice 5 once the human approver approves, and writes the record", () => {
     const s = afterTheRun();
