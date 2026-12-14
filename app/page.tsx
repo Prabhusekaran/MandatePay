@@ -10,6 +10,7 @@ export default function Home() {
         This demo is being built. It uses a fictional company, fictional
         invoices and a simulated euro ledger. No real money moves.
       </p>
+      <p className="build">Test build 2</p>
     </main>
   );
 }
