@@ -54,7 +54,9 @@ export type RuleId =
   | "allowed_payees"
   | "hard_cap_per_payment"
   | "total_mandate"
-  | "approval_threshold";
+  | "approval_threshold"
+  | "approver"
+  | "held_payment";
 
 export type Check = { rule: RuleId; passed: boolean; detail: string };
 
@@ -88,3 +90,41 @@ export type Decision = {
   checks: Check[];
   ledger_entry?: LedgerEntry;
 };
+
+/** What the human approver hands to the payment service to approve one held payment. */
+export type ApprovalRequest = {
+  approver_id: string;
+  invoice_id: string;
+  /** Decision time on the demo calendar, e.g. "2027-01-15T14:05:00Z". */
+  decided_at: string;
+};
+
+/** Written for every approval attempt, whether it leads to a posting or not. */
+export type ApprovalRecord = {
+  record_no: number;
+  invoice_id: string;
+  amount?: string;
+  currency?: string;
+  payee_id?: string;
+  payee_name?: string;
+  mandate_id: string;
+  mandate_version: number;
+  decided_at: string;
+  approver_id: string;
+  outcome: "approved" | "refused";
+  failed_rule?: RuleId;
+  reason: string;
+};
+
+/** Written when the mandate is revoked, or when someone without the right tries to. */
+export type MandateEvent = {
+  event: "revoked" | "revoke_refused";
+  by: string;
+  at: string;
+  mandate_id: string;
+  mandate_version: number;
+  reason: string;
+};
+
+/** The only thing the agent is ever handed: a way to submit proposals. */
+export type AgentPort = { submit: (proposal: Proposal) => Decision };

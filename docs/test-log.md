@@ -51,3 +51,39 @@ Problems found in this step, and what was done:
 
 Not measured yet: time per task and cost per task. Step 2 makes no AI model
 calls, so its running cost per task is zero.
+
+## 14 December 2026, build step 3 (approval and revocation, no AI)
+
+Command: `npm test`
+
+| What | Result |
+| --- | --- |
+| Tests run | 38 (the 20 from step 2, plus 18 new) |
+| Passed | 38 |
+| Failed | 0 |
+
+What the 18 new tests cover:
+
+| Group | Tests | What is checked |
+| --- | --- | --- |
+| The ending of the demo | 5 | Invoice 5 is waiting. The human approver revokes the mandate. The approval tried afterwards is refused on the mandate-status rule. The ledger stays at three entries and EUR 1,000.00. The approval record carries invoice, amount, currency, payee, mandate version, decision time and approver |
+| Approval while the mandate is in force | 8 | An approved invoice 5 is posted (EUR 2,200.00 in total). Approving twice gives one debit. Nobody but the human approver can approve, the agent included. A refused invoice cannot be approved into a payment. The hard cap cannot be lifted. The mandate total and the expiry date are checked again at approval time. An approval without a proper time is refused |
+| Revocation | 3 | Only the human approver can revoke. After revocation every new proposal is refused. What was posted before stays posted |
+| What the agent is handed | 2 | Only a way to submit proposals. Changing a copy of the mandate changes nothing |
+
+Five more rules were broken on purpose, one at a time:
+
+| Rule broken on purpose | Tests that then failed |
+| --- | --- |
+| Approver check switched off | 1 |
+| Anyone may revoke | 1 |
+| Mandate status not checked | 5 |
+| A payment that is not waiting can be approved | 2 |
+| Revoking does not change the mandate status | 5 |
+
+All five were caught. With step 2 that makes 11 of 11.
+
+Problems found in this step: none. All 38 tests passed on the first run.
+
+Still not measured: time per task and cost per task. Steps 2 and 3 make no
+AI model calls.

@@ -139,3 +139,7 @@ body {
 .page .tag.held {
   color: var(--held);
 }
+
+.page .nowrap {
+  white-space: nowrap;
+}

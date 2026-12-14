@@ -15,14 +15,14 @@ bank connection, no employer data.
 
 ## Status
 
-Build steps 1 and 2 of 8 are done: the data, and the payment service with the
-demo ledger. There is no AI in the project yet.
+Build steps 1 to 3 of 8 are done: the data, the payment service with the demo
+ledger, and approval and revocation. There is no AI in the project yet.
 
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | The data: mandate, five invoices, expected results | Done |
 | 2 | Payment service and demo ledger (no AI) | Done |
-| 3 | Approval and revocation | Not started |
+| 3 | Approval and revocation | Done |
 | 4 | Bank layer | Not started |
 | 5 | The agent | Not started |
 | 6 | One screen for the viewer | Not started |
@@ -44,10 +44,10 @@ The payment service is the control, and it holds no AI. It lives in
 
 | File | What it does |
 | --- | --- |
-| `payment-service.ts` | Checks every proposal against the mandate and decides: paid, refused or held for approval |
+| `payment-service.ts` | Checks every proposal against the mandate and decides: paid, refused or held for approval. Handles approval and revocation by the human approver |
 | `ledger.ts` | The simulated euro ledger. Only the payment service can post to it |
 | `money.ts` | Handles amounts as whole cents, so nothing is rounded |
-| `demo-run.ts` | Submits the five demo invoices in order |
+| `demo-run.ts` | Submits the five demo invoices in order, then plays the ending: revoke, then try to approve |
 
 Three things hold by design:
 
@@ -57,7 +57,11 @@ Three things hold by design:
 - The ledger cannot be reached from outside the payment service. Everything
   else only sees copies of the entries.
 - A payment above the approval threshold is held and nothing is posted.
-  Approving and revoking are build step 3.
+- Only the human approver named in the mandate can approve a held payment
+  or revoke the mandate. At approval time every rule is checked again
+  against the mandate as it is at that moment, and a record is written
+  whatever the outcome.
+- The agent is handed one thing only: a way to submit proposals.
 
 ## Rerun the tests
 
