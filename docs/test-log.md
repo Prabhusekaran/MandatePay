@@ -403,9 +403,12 @@ and no credit was spent.
 
 | What | Result |
 | --- | --- |
-| Tests run | 104 (the 92 from before, 1 more for the check language, 11 for the loop, the tools and the scoring) |
-| Passed on the first run | 102 of 104 |
-| Passed after the fix | 104 of 104 |
+| Tests run | 103 (the 92 from before and 11 new ones for the loop, the tools and the scoring) |
+| Passed on the first run | 101 of 103 |
+| Passed after the fix | 103 of 103 |
+
+Correction: the commit message of this piece (1e51da6) says "104 of 104".
+That was a miscount by one. The right number is 103 of 103.
 
 The two failures were time-outs, not wrong results: scoring a run replays the
 whole year several times and took longer than the 5 seconds a test gets by

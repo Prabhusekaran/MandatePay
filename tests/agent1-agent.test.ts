@@ -8,7 +8,7 @@ import { analystChecks, cases, history, ledger, mandate, planted, policy, suppli
 
 const context: ToolContext = { policy, mandate, supplierRule, history, ledger };
 const exam = { history, ledger, firstMandate: mandate, cases, planted };
-const conditions = analystChecks.map(({ for_case: _ignored, ...check }) => check);
+const conditions = analystChecks.map(({ name, reason, policy_clause, where, group }) => ({ name, reason, policy_clause, where, ...(group ? { group } : {}) }));
 
 // No AI is called in these tests. A scripted stand-in plays the model's part, turn by turn.
 let callNumber = 0;
