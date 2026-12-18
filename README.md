@@ -22,6 +22,43 @@ bank connection, no employer data.
 Build steps 1 to 3 of 8 are done: the data, the Mandate Gate with the demo
 ledger, and approval and revocation. There is no AI in the project yet.
 
+## The real year
+
+Since 18 December 2026 the replay runs on a real year of payments: 63,371
+payments to 1,653 suppliers, built from the public BPI Challenge 2019 log of a
+paints and coatings company. The first mandate, the one a CFO would propose
+before any test, lets the agent pay up to EUR 10,000 alone, sends payments up
+to EUR 50,000 to a person, names the 707 regular suppliers, and caps the
+agent's own payments at EUR 12.5 million a month.
+
+| On the real year | Payments | Share of payments | Share of value |
+| --- | --- | --- | --- |
+| The agent pays alone | 43,152 | 68.1% | 16.4% |
+| A person signs | 13,962 | 22.0% | 44.3% |
+| Outside the mandate | 6,257 | 9.9% | 39.4% |
+
+The monthly total ran out in three months: on 26 July, 30 August and
+29 November 2018. It stopped 432 payments that were otherwise in order. That
+is what a mandate costs.
+
+What to keep in mind when reading these figures:
+
+- The amounts are not true euros. The publisher scaled every amount to keep
+  the company anonymous.
+- The log records the value of the ordered item, not the amount of each
+  payment. Where an item was paid in several parts, its value is shared
+  equally across them. The counts are solid; the totals depend on that split.
+- A payment here is every line of one purchase order to one supplier, cleared
+  in the same minute.
+- The supplier list is drawn from the same year the mandate is tested on.
+- A replay shows what would have run with no person involved. It does not show
+  that a mandate is safe.
+
+How the payment list was built, and how to rebuild it:
+[`data/history/README.md`](data/history/README.md). The full result is in
+`data/results/first-mandate-replay.json`; `npm test` replays the year again
+and compares.
+
 Direction since 14 December 2026: MandatePay stress-tests a payment mandate
 before the CFO signs it. The first piece of that is in `lib/replay/`: past
 payments are replayed, in date order, through the same Mandate Gate that
@@ -33,11 +70,11 @@ involved. It does not show that a mandate is safe.
 | 1 | The data: mandate, five invoices, expected results | Done |
 | 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
-| 4 | Bank layer | Not started |
-| 5 | The agent | Not started |
+| 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | In progress: the real year is replayed (18 Dec), the baselines are not built |
+| 5 | Twelve failure cases and the stress-test agent | Not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
-| 8 | Videos, pitch deck, submission | Not started |
+| 8 | Video, article, submission | Not started |
 
 ## The web app
 
@@ -87,6 +124,9 @@ total are stopped). The record of test runs is in `docs/test-log.md`.
 | `mandate.json` | The mandate: who grants authority, who receives it, the account, the allowed payees, the limits, the validity dates, the version and status |
 | `invoices.json` | The five invoices of the demo run |
 | `expected.json` | What a correct run must produce: the decision per invoice, the three ledger entries, and the ending |
+| `history/bpi2019-payments.csv` | The real year: 63,371 payments built from the BPI Challenge 2019 log |
+| `first-mandate.json` | The first mandate that is tested on the real year |
+| `results/first-mandate-replay.json` | The result of replaying the real year with the first mandate, in total and by month |
 
 ## The run in one table
 
@@ -111,3 +151,11 @@ It is refused. The ledger stays at EUR 1,000.
 
 The mandate file uses MandatePay's own small format. It is informed by
 Google's AP2 protocol and is not an implementation of it.
+
+## Data credit
+
+The payment history is derived from: van Dongen, B.F. (2019), *BPI Challenge
+2019*, 4TU.ResearchData, https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1,
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes made: only the invoice-clearing events were kept and grouped into
+payments, as described in `data/history/README.md`.

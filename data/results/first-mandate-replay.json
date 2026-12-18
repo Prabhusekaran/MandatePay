@@ -1,0 +1,262 @@
+{
+  "summary": {
+    "mandate_name": "First mandate",
+    "payments": 63371,
+    "total_value": "736655084.40",
+    "automatic": {
+      "count": 43152,
+      "value": "120546759.38",
+      "share_of_count": 68.1,
+      "share_of_value": 16.4
+    },
+    "needs_person": {
+      "count": 13962,
+      "value": "326111784.03"
+    },
+    "outside": {
+      "count": 6257,
+      "value": "289996540.99",
+      "by_rule": {
+        "allowed_payees": 3597,
+        "hard_cap_per_payment": 2228,
+        "monthly_total": 432
+      }
+    },
+    "peak_month": {
+      "month": "2018-11",
+      "value": "12499987.82"
+    },
+    "months_exhausted": [
+      "2018-07",
+      "2018-08",
+      "2018-11"
+    ],
+    "largest_supplier": {
+      "supplier_id": "vendorID_0104",
+      "supplier_name": "vendor_0104",
+      "share_of_automatic_value": 3.4
+    }
+  },
+  "by_month": [
+    {
+      "month": "2018-01",
+      "automatic": {
+        "count": 32,
+        "value": "79772.42"
+      },
+      "needs_person": {
+        "count": 26,
+        "value": "568734.00"
+      },
+      "outside": {
+        "count": 5,
+        "value": "64917.50"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-02",
+      "automatic": {
+        "count": 622,
+        "value": "1538998.34"
+      },
+      "needs_person": {
+        "count": 131,
+        "value": "2809232.84"
+      },
+      "outside": {
+        "count": 66,
+        "value": "1857752.34"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-03",
+      "automatic": {
+        "count": 2040,
+        "value": "5797183.95"
+      },
+      "needs_person": {
+        "count": 694,
+        "value": "17040129.34"
+      },
+      "outside": {
+        "count": 258,
+        "value": "11904272.19"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-04",
+      "automatic": {
+        "count": 3348,
+        "value": "10000652.39"
+      },
+      "needs_person": {
+        "count": 1246,
+        "value": "30277211.96"
+      },
+      "outside": {
+        "count": 432,
+        "value": "18666907.38"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-05",
+      "automatic": {
+        "count": 4487,
+        "value": "12104461.32"
+      },
+      "needs_person": {
+        "count": 1273,
+        "value": "29364107.97"
+      },
+      "outside": {
+        "count": 528,
+        "value": "27137088.21"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-06",
+      "automatic": {
+        "count": 4178,
+        "value": "11865327.55"
+      },
+      "needs_person": {
+        "count": 1361,
+        "value": "32085723.75"
+      },
+      "outside": {
+        "count": 549,
+        "value": "26758556.09"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-07",
+      "automatic": {
+        "count": 4457,
+        "value": "12499917.72"
+      },
+      "needs_person": {
+        "count": 1517,
+        "value": "35540426.11"
+      },
+      "outside": {
+        "count": 674,
+        "value": "30632424.11"
+      },
+      "stopped_by_monthly_total": {
+        "count": 84,
+        "value": "258047.93",
+        "first_day": "2018-07-26"
+      }
+    },
+    {
+      "month": "2018-08",
+      "automatic": {
+        "count": 4593,
+        "value": "12499977.95"
+      },
+      "needs_person": {
+        "count": 1554,
+        "value": "35396626.76"
+      },
+      "outside": {
+        "count": 794,
+        "value": "31589221.67"
+      },
+      "stopped_by_monthly_total": {
+        "count": 132,
+        "value": "342555.29",
+        "first_day": "2018-08-30"
+      }
+    },
+    {
+      "month": "2018-09",
+      "automatic": {
+        "count": 4367,
+        "value": "12268995.32"
+      },
+      "needs_person": {
+        "count": 1485,
+        "value": "34942278.10"
+      },
+      "outside": {
+        "count": 568,
+        "value": "28816524.55"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-10",
+      "automatic": {
+        "count": 4271,
+        "value": "11628439.07"
+      },
+      "needs_person": {
+        "count": 1357,
+        "value": "32553725.90"
+      },
+      "outside": {
+        "count": 590,
+        "value": "30393645.03"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2018-11",
+      "automatic": {
+        "count": 4508,
+        "value": "12499987.82"
+      },
+      "needs_person": {
+        "count": 1441,
+        "value": "32959433.25"
+      },
+      "outside": {
+        "count": 885,
+        "value": "34906485.59"
+      },
+      "stopped_by_monthly_total": {
+        "count": 216,
+        "value": "640922.08",
+        "first_day": "2018-11-29"
+      }
+    },
+    {
+      "month": "2018-12",
+      "automatic": {
+        "count": 2129,
+        "value": "5702026.30"
+      },
+      "needs_person": {
+        "count": 523,
+        "value": "10973433.35"
+      },
+      "outside": {
+        "count": 276,
+        "value": "15954888.73"
+      },
+      "stopped_by_monthly_total": null
+    },
+    {
+      "month": "2019-01",
+      "automatic": {
+        "count": 4120,
+        "value": "12061019.23"
+      },
+      "needs_person": {
+        "count": 1354,
+        "value": "31600720.70"
+      },
+      "outside": {
+        "count": 632,
+        "value": "31313857.60"
+      },
+      "stopped_by_monthly_total": null
+    }
+  ]
+}

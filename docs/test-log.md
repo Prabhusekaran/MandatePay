@@ -165,3 +165,45 @@ input always gives the same result; 60,000 payments replay in a few seconds.
 What the replay does not show, and must not be claimed: whether a mandate is
 safe. Past payments were made under human controls and contain no attacks
 aimed at an AI agent.
+
+## 18 December 2026, the real year replayed (step 4)
+
+The replay now runs on a real year of payments instead of a small made-up
+history: 63,371 payments to 1,653 suppliers, built from the public BPI
+Challenge 2019 log (credit and method in `data/history/README.md`). The file
+Prabhu supplied was checked against the publisher's size and checksum before
+use, and the event count matched the published 1,595,923.
+
+| What | Result |
+| --- | --- |
+| Tests run | 58 (the 52 from before, 6 for the real year) |
+| Passed | 58 of 58 |
+| Time to replay the year | under one second |
+
+The first mandate (approved by Prabhu on 18 December): the agent pays alone up
+to EUR 10,000, a person signs up to EUR 50,000, 707 regular suppliers, EUR 12.5
+million a month for the agent's own payments.
+
+| Outcome on the real year | Payments | Share of payments | Share of value |
+| --- | --- | --- | --- |
+| The agent pays alone | 43,152 | 68.1% | 16.4% |
+| A person signs | 13,962 | 22.0% | 44.3% |
+| Outside the mandate | 6,257 | 9.9% | 39.4% |
+
+Outside the mandate, by rule: supplier not on the list 3,597; above the limit
+per payment 2,228; monthly total used up 432. The monthly total ran out on
+26 July, 30 August and 29 November 2018.
+
+A check between two separate counts: before the replay existed, the same year
+was counted outside this code base, straight from the payment list. That count
+gave 13,962 payments for a person, 5,825 kept out by supplier or limit, and
+43,584 at or below EUR 10,000 to a regular supplier. The replay arrives at the
+same three figures (43,152 automatic plus the 432 the monthly total stopped).
+The test keeps that comparison.
+
+What was learned about the data, and is stated wherever the figures appear:
+the log records the value of the ordered item on every event, not the amount
+of each payment. In one item cleared four times, all four clearings carry the
+full item value. Adding the recorded values would give EUR 2.49 billion;
+sharing each item's value across its clearings gives EUR 0.74 billion. The
+second is used. The counts do not depend on this; the totals do.
