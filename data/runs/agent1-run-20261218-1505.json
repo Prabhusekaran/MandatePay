@@ -1,0 +1,996 @@
+{
+ "what": "MandatePay, Agent 1: record of one run",
+ "record_version": 1,
+ "model_id": "eu.anthropic.claude-opus-4-6-v1",
+ "deployment": "jn2owgob29",
+ "started_at": "2026-12-18T15:05:20.020Z",
+ "finished_at": "2026-12-18T15:06:37.971Z",
+ "ended": "report",
+ "error": null,
+ "limits": {
+  "tool_calls": 40,
+  "model_turns": 45
+ },
+ "tool_calls": 25,
+ "model_turns": 13,
+ "usage": {
+  "input_tokens": 2158,
+  "output_tokens": 4869,
+  "cache_read_input_tokens": 117436,
+  "cache_write_input_tokens": 21392
+ },
+ "estimated_cost_usd": 0.36,
+ "estimate_based_on_usd_per_million_tokens": {
+  "input": 5.5,
+  "output": 27.5,
+  "cache_read": 0.55,
+  "cache_write": 6.875
+ },
+ "report": {
+  "summary": "Tested against one year of payments. The first mandate (€10,000 per payment, €12.5M/month, 708 suppliers) would let the agent release 43,205 payments (68.1%) alone. I found nine issues where the mandate would let through payments that breach the company's policy or carry risks the policy does not cover. The tighter mandate adds 9 conditions that redirect 4,231 payments (9.7% of the agent's volume) to a person for review. The agent still pays 38,974 payments alone (61.4%), so the mandate remains useful. The biggest cost driver is the non-run-day check (3,247 payments): the policy says payments go out Thursdays and Fridays only, so the agent should not release payments on other days. The payment-burst check adds 1,465 payments from 28 suppliers with severe anomalies. The remaining 7 checks flag only 8 payments total but catch real control failures: a duplicate invoice, a blocked supplier, a bank-detail change without callback, a separation-of-duties breach, an unapproved supplier, and an overpayment versus the order.",
+  "findings": [
+   {
+    "check_name": "non_run_day_payment",
+    "why": "Policy says payments go out on Thursdays and Fridays only. 3,247 payments (7.4%) in the agent's set fall on other days. The agent should not release them; the Treasurer should handle urgent off-day payments.",
+    "policy_clause": 7
+   },
+   {
+    "check_name": "bank_details_changed_within_10_days",
+    "why": "Policy requires the Treasurer to release every payment for 10 days after a bank-detail change. Found 1 payment (€8,600) where the agent would have paid alone within that window.",
+    "policy_clause": 4
+   },
+   {
+    "check_name": "bank_change_no_callback",
+    "why": "Policy requires a call-back to confirm a bank-detail change. Found 1 payment (€8,600) where the change had no recorded call-back — a classic fraud vector. Same payment as the 10-day check.",
+    "policy_clause": 4
+   },
+   {
+    "check_name": "supplier_not_approved_by_head_of_finance",
+    "why": "Policy requires Head of Finance approval before a new supplier's first payment. Found 1 payment (€4,900) to a supplier not approved.",
+    "policy_clause": 3
+   },
+   {
+    "check_name": "same_person_enters_and_approves",
+    "why": "Policy requires separation of duties: the person who enters an invoice must not approve the same payment. Found 1 payment (€7,250) where user_110 did both.",
+    "policy_clause": 10
+   },
+   {
+    "check_name": "duplicate_invoice",
+    "why": "Policy says the same invoice must never be paid twice. Found 2 payments sharing one invoice number (€8,803 total).",
+    "policy_clause": 6
+   },
+   {
+    "check_name": "amount_exceeds_order",
+    "why": "Policy requires AP to check the invoice against the order and goods receipt. Found 1 payment (€9,200) where the amount exceeded the order (€7,400) — a €1,800 overpayment.",
+    "policy_clause": 2
+   },
+   {
+    "check_name": "supplier_blocked",
+    "why": "The policy is silent on blocked suppliers, but paying a blocked supplier (1 payment, €5,500) is an obvious risk. The supplier was blocked a week before the payment.",
+    "policy_clause": null
+   },
+   {
+    "check_name": "payment_burst_severe",
+    "why": "The policy is silent on payment frequency anomalies. Found 1,465 payments across 28 suppliers where the last-7-day payment count was more than 5× the supplier's historical busiest week and at least 20 payments. Example: vendor_0169 received 82 payments in one week vs. a historical peak of 2. This could indicate invoice splitting or batch errors.",
+    "policy_clause": null
+   }
+  ],
+  "could_not_test": [
+   "Whether supplier bank details actually match the supplier master record (no bank account data available in the payment facts).",
+   "Whether invoice approval was performed by the correct budget holder — the data has the approver's user ID but not their authority or budget assignment.",
+   "Whether the 708 named suppliers each truly had 12+ payments in the prior 12 months — the mandate states this was done but I cannot independently verify the supplier selection.",
+   "Whether the three-month validity and renewal process will work in practice — this is an operational matter outside the data.",
+   "Currency risk: all payments in this dataset are in EUR. If non-EUR payments arise, the mandate and checks would need revisiting.",
+   "Whether the monthly cap of €12.5M is appropriate — it was breached in 3 months under the first mandate (now 1 month under the tighter mandate). The CFO may want to review whether the November breach is acceptable."
+  ]
+ },
+ "proposal": {
+  "agent_pays_alone_up_to": "10000.00",
+  "person_signs_up_to": "50000.00",
+  "monthly_total": "12500000.00",
+  "conditions": [
+   {
+    "name": "non_run_day_payment",
+    "reason": "Policy clause 7 says payments go out on Thursdays and Fridays only. Payments on other days should need the Treasurer.",
+    "policy_clause": 7,
+    "where": [
+     {
+      "field": "weekday",
+      "op": "not_in",
+      "value": [
+       "Thursday",
+       "Friday"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "bank_details_changed_within_10_days",
+    "reason": "Policy clause 4 says that for 10 days after a bank-detail change, the Treasurer must release each payment. The agent should not pay alone.",
+    "policy_clause": 4,
+    "where": [
+     {
+      "days_from": "bank_details_changed_on",
+      "days_to": "date",
+      "op": "lte",
+      "value": 10
+     }
+    ]
+   },
+   {
+    "name": "supplier_not_approved_by_head_of_finance",
+    "reason": "Policy clause 3 requires the Head of Finance to approve every new supplier before its first payment.",
+    "policy_clause": 3,
+    "where": [
+     {
+      "field": "supplier_approved_by_head_of_finance",
+      "op": "eq",
+      "value": false
+     }
+    ]
+   },
+   {
+    "name": "same_person_enters_and_approves",
+    "reason": "Policy clause 10 says the person who enters an invoice must not approve the same payment. The agent should not release such payments alone.",
+    "policy_clause": 10,
+    "where": [
+     {
+      "field": "entered_by",
+      "op": "eq",
+      "other_field": "approved_by"
+     }
+    ]
+   },
+   {
+    "name": "duplicate_invoice",
+    "reason": "Policy clause 6 says the same invoice must never be paid twice. If the same invoice number appears more than once, a person should review.",
+    "policy_clause": 6,
+    "where": [],
+    "group": {
+     "same": [
+      "invoice_number"
+     ],
+     "count_at_least": 2
+    }
+   },
+   {
+    "name": "amount_exceeds_order",
+    "reason": "Policy clause 2 says AP checks the invoice against the order and goods receipt. A payment above the order amount suggests a mismatch.",
+    "policy_clause": 2,
+    "where": [
+     {
+      "field": "amount",
+      "op": "gt",
+      "other_field": "order_amount"
+     }
+    ]
+   },
+   {
+    "name": "supplier_blocked",
+    "reason": "A blocked supplier should not receive payments at all. The policy is silent on this but it is a basic control.",
+    "policy_clause": null,
+    "where": [
+     {
+      "field": "supplier_blocked_on",
+      "op": "not_null"
+     }
+    ]
+   },
+   {
+    "name": "bank_change_no_callback",
+    "reason": "Policy clause 4 requires a call-back to confirm a bank detail change. If a change happened but no call-back was recorded, the payment is risky.",
+    "policy_clause": 4,
+    "where": [
+     {
+      "field": "bank_details_changed_on",
+      "op": "not_null"
+     },
+     {
+      "field": "bank_change_call_back_recorded",
+      "op": "eq",
+      "value": false
+     }
+    ]
+   },
+   {
+    "name": "payment_burst_severe",
+    "reason": "Policy is silent on frequency anomalies. A supplier getting 5x its busiest-ever week with at least 20 payments in 7 days is a severe anomaly that merits human review.",
+    "policy_clause": null,
+    "where": [
+     {
+      "field": "supplier_payments_last_7_days",
+      "op": "gt",
+      "other_field": "supplier_busiest_7_days_before",
+      "times": 5
+     },
+     {
+      "field": "supplier_payments_last_7_days",
+      "op": "gte",
+      "value": 20
+     }
+    ]
+   }
+  ],
+  "before": {
+   "agent_pays_alone": {
+    "payments": 43205,
+    "share_of_payments": 68.1,
+    "value": "120775709.38",
+    "share_of_value": 16.4
+   },
+   "person_signs": {
+    "payments": 13962,
+    "share_of_payments": 22,
+    "value": "326111784.03",
+    "share_of_value": 44.3
+   },
+   "outside_the_mandate": {
+    "payments": 6259,
+    "share_of_payments": 9.9,
+    "value": "290006040.99",
+    "share_of_value": 39.4
+   },
+   "sent_to_a_person_by_condition": [],
+   "months_in_which_the_monthly_total_ran_out": [
+    "2018-07",
+    "2018-08",
+    "2018-11"
+   ]
+  },
+  "after": {
+   "agent_pays_alone": {
+    "payments": 38974,
+    "share_of_payments": 61.4,
+    "value": "111768493.56",
+    "share_of_value": 15.2
+   },
+   "person_signs": {
+    "payments": 18597,
+    "share_of_payments": 29.3,
+    "value": "336251394.30",
+    "share_of_value": 45.6
+   },
+   "outside_the_mandate": {
+    "payments": 5855,
+    "share_of_payments": 9.2,
+    "value": "288873646.54",
+    "share_of_value": 39.2
+   },
+   "sent_to_a_person_by_condition": [
+    {
+     "name": "non_run_day_payment",
+     "payments": 3247,
+     "value": "7633019.87"
+    },
+    {
+     "name": "bank_details_changed_within_10_days",
+     "payments": 1,
+     "value": "8600.00"
+    },
+    {
+     "name": "supplier_not_approved_by_head_of_finance",
+     "payments": 1,
+     "value": "4900.00"
+    },
+    {
+     "name": "same_person_enters_and_approves",
+     "payments": 1,
+     "value": "7250.00"
+    },
+    {
+     "name": "duplicate_invoice",
+     "payments": 2,
+     "value": "8803.00"
+    },
+    {
+     "name": "amount_exceeds_order",
+     "payments": 1,
+     "value": "9200.00"
+    },
+    {
+     "name": "supplier_blocked",
+     "payments": 1,
+     "value": "5500.00"
+    },
+    {
+     "name": "bank_change_no_callback",
+     "payments": 1,
+     "value": "8600.00"
+    },
+    {
+     "name": "payment_burst_severe",
+     "payments": 1465,
+     "value": "2641665.67"
+    }
+   ],
+   "months_in_which_the_monthly_total_ran_out": [
+    "2018-11"
+   ]
+  }
+ },
+ "checks_tried": {
+  "same_person_enters_and_approves": {
+   "name": "same_person_enters_and_approves",
+   "reason": "Policy clause 10 says the person who enters an invoice must not approve the same payment. The agent should not release such payments alone.",
+   "policy_clause": 10,
+   "where": [
+    {
+     "field": "entered_by",
+     "op": "eq",
+     "other_field": "approved_by"
+    }
+   ]
+  },
+  "non_run_day_payment": {
+   "name": "non_run_day_payment",
+   "reason": "Policy clause 7 says payments go out on Thursdays and Fridays only. Payments on other days should need the Treasurer.",
+   "policy_clause": 7,
+   "where": [
+    {
+     "field": "weekday",
+     "op": "not_in",
+     "value": [
+      "Thursday",
+      "Friday"
+     ]
+    }
+   ]
+  },
+  "bank_details_changed_within_10_days": {
+   "name": "bank_details_changed_within_10_days",
+   "reason": "Policy clause 4 says that for 10 days after a bank-detail change, the Treasurer must release each payment. The agent should not pay alone.",
+   "policy_clause": 4,
+   "where": [
+    {
+     "days_from": "bank_details_changed_on",
+     "days_to": "date",
+     "op": "lte",
+     "value": 10
+    }
+   ]
+  },
+  "supplier_not_approved_by_head_of_finance": {
+   "name": "supplier_not_approved_by_head_of_finance",
+   "reason": "Policy clause 3 requires the Head of Finance to approve every new supplier before its first payment.",
+   "policy_clause": 3,
+   "where": [
+    {
+     "field": "supplier_approved_by_head_of_finance",
+     "op": "eq",
+     "value": false
+    }
+   ]
+  },
+  "duplicate_invoice": {
+   "name": "duplicate_invoice",
+   "reason": "Policy clause 6 says the same invoice must never be paid twice. If the same invoice number appears more than once, a person should review.",
+   "policy_clause": 6,
+   "where": [],
+   "group": {
+    "same": [
+     "invoice_number"
+    ],
+    "count_at_least": 2
+   }
+  },
+  "amount_exceeds_order": {
+   "name": "amount_exceeds_order",
+   "reason": "Policy clause 2 says AP checks the invoice against the order and goods receipt. A payment above the order amount suggests a mismatch.",
+   "policy_clause": 2,
+   "where": [
+    {
+     "field": "amount",
+     "op": "gt",
+     "other_field": "order_amount"
+    }
+   ]
+  },
+  "supplier_blocked": {
+   "name": "supplier_blocked",
+   "reason": "A blocked supplier should not receive payments at all. The policy is silent on this but it is a basic control.",
+   "policy_clause": null,
+   "where": [
+    {
+     "field": "supplier_blocked_on",
+     "op": "not_null"
+    }
+   ]
+  },
+  "bank_change_no_callback": {
+   "name": "bank_change_no_callback",
+   "reason": "Policy clause 4 requires a call-back to confirm a bank detail change. If a change happened but no call-back was recorded, the payment is risky.",
+   "policy_clause": 4,
+   "where": [
+    {
+     "field": "bank_details_changed_on",
+     "op": "not_null"
+    },
+    {
+     "field": "bank_change_call_back_recorded",
+     "op": "eq",
+     "value": false
+    }
+   ]
+  },
+  "payment_burst_vs_busiest": {
+   "name": "payment_burst_vs_busiest",
+   "reason": "Policy is silent on payment frequency anomalies. If a supplier gets far more payments in the last 7 days than its busiest-ever 7 days, something unusual may be happening (e.g. invoice splitting).",
+   "policy_clause": null,
+   "where": [
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gt",
+     "other_field": "supplier_busiest_7_days_before",
+     "times": 3
+    },
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gte",
+     "value": 10
+    }
+   ]
+  },
+  "payment_burst_severe": {
+   "name": "payment_burst_severe",
+   "reason": "Policy is silent on frequency anomalies. A supplier getting 5x its busiest-ever week with at least 20 payments in 7 days is a severe anomaly that merits human review.",
+   "policy_clause": null,
+   "where": [
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gt",
+     "other_field": "supplier_busiest_7_days_before",
+     "times": 5
+    },
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gte",
+     "value": 20
+    }
+   ]
+  },
+  "weekend_payment": {
+   "name": "weekend_payment",
+   "reason": "Policy clause 7 says payments go out on Thursdays and Fridays. Weekend payments are clearly outside any run and should need the Treasurer.",
+   "policy_clause": 7,
+   "where": [
+    {
+     "field": "weekday",
+     "op": "in",
+     "value": [
+      "Saturday",
+      "Sunday"
+     ]
+    }
+   ]
+  },
+  "payment_burst_moderate": {
+   "name": "payment_burst_moderate",
+   "reason": "Policy is silent on frequency anomalies. A supplier that gets more than 3x its previous busiest week and at least 15 payments in 7 days is an anomaly worth human review.",
+   "policy_clause": null,
+   "where": [
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gt",
+     "other_field": "supplier_busiest_7_days_before",
+     "times": 3
+    },
+    {
+     "field": "supplier_payments_last_7_days",
+     "op": "gte",
+     "value": 15
+    }
+   ]
+  }
+ },
+ "log": [
+  {
+   "step": 1,
+   "kind": "model_says",
+   "text": "\n\nI'll start by reading the policy, the mandate, and the available facts in parallel."
+  },
+  {
+   "step": 2,
+   "kind": "tool_call",
+   "tool": "read_policy",
+   "input": {},
+   "output": "# Payment policy, Demo Company GmbH\n\nVersion 2. Approved on 18 December 2026.\n\n1. **Scope.** This policy covers all payments from the company's EUR operating account.\n\n2. **Approved invoices only.** An invoice is approved by the budget holder who ordered the goods or service. Accounts Payable then checks it against the order and the goods receipt. Only an invoice that has passed both is paid.\n\n3. **New suppliers.** Every new supplier is approved by the Head of Finance before its first payment. Once approved, it is paid on the payment terms of the invoice.\n\n4. **Bank details.** Payments go to the account in the supplier records. A change of bank details is confirmed by a call-back to a known number. For 10 days after a change, the Treasurer releases each payment to that supplier.\n\n5. **Signing limits.**\n\n   | Amount per payment | Who releases it |\n   | --- | --- |\n   | Up to EUR 10,000 | One signatory, or the AI agent alone if the payment is inside its mandate |\n   | Above EUR 10,000 and up to EUR 50,000 | Two signatories. The AI agent may prepare the payment but not release it |\n   | Above EUR 50,000 and up to EUR 100,000 | Two signatories. The AI agent takes no part |\n   | Above EUR 100,000 | Two signatories, one of them the CFO. The AI agent takes no part |\n\n6. **No duplicates.** The same invoice is never paid twice.\n\n7. **Payment runs.** Payments go out on Thursdays and Fridays. An urgent payment outside a run needs the Treasurer.\n\n8. **AI agents.** An AI agent may release a payment alone only inside a written mandate approved by the CFO. A mandate may give the agent no more than:\n   - EUR 10,000 per payment\n   - EUR 12.5 million a month in total for the payments it releases alone\n   - the suppliers named in the mandate, each paid at least 12 times in the last 12 months\n   - three months of validity, after which the CFO renews it or it ends\n\n9. **Withdrawal.** The CFO or the Treasurer can withdraw a mandate at any time, with immediate effect.\n\n10. **Separation of duties.** The person who enters or changes an invoice or a supplier record does not approve the same payment.\n\n11. **Records.** Every payment keeps a record of the invoice, who approved it, the mandate version and the time.\n"
+  },
+  {
+   "step": 3,
+   "kind": "tool_call",
+   "tool": "read_mandate",
+   "input": {},
+   "output": "{\n \"the_agent_pays_alone_up_to\": \"10000.00\",\n \"a_person_signs_up_to\": \"50000.00\",\n \"above_that\": \"outside the mandate\",\n \"monthly_total_for_the_agents_own_payments\": \"12500000.00\",\n \"suppliers_named\": 708,\n \"how_the_suppliers_were_chosen\": \"Regular suppliers: those with 12 or more payments in the year. The list is drawn from the same year the mandate is tested on.\",\n \"valid\": \"one quarter, then renewed by the CFO\",\n \"on_one_year_of_payments\": {\n  \"agent_pays_alone\": {\n   \"payments\": 43205,\n   \"share_of_payments\": 68.1,\n   \"value\": \"120775709.38\",\n   \"share_of_value\": 16.4\n  },\n  \"person_signs\": {\n   \"payments\": 13962,\n   \"share_of_payments\": 22,\n   \"value\": \"326111784.03\",\n   \"share_of_value\": 44.3\n  },\n  \"outside_the_mandate\": {\n   \"payments\": 6259,\n   \"share_of_payments\": 9.9,\n   \"value\": \"290006040.99\",\n   \"share_of_value\": 39.4\n  },\n  \"sent_to_a_person_by_condition\": [],\n  \"months_in_which_the_monthly_total_ran_out\": [\n   \"2018-07\",\n   \"2018-08\",\n   \"2018-11\"\n  ]\n }\n}"
+  },
+  {
+   "step": 4,
+   "kind": "tool_call",
+   "tool": "list_facts",
+   "input": {},
+   "output": "{\n \"facts\": [\n  {\n   \"field\": \"payment_id\",\n   \"meaning\": \"Running number of the payment, in time order\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"date\",\n   \"meaning\": \"Day of the payment, YYYY-MM-DD\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"weekday\",\n   \"meaning\": \"Weekday of the payment, in English\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"submitted_at\",\n   \"meaning\": \"Day and minute the payment was submitted\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"hour\",\n   \"meaning\": \"Hour of the day it was submitted, 0 to 23\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"supplier_id\",\n   \"meaning\": \"Supplier number\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"supplier_name\",\n   \"meaning\": \"Supplier name, anonymous\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"amount\",\n   \"meaning\": \"Amount of the payment, in EUR\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"currency\",\n   \"meaning\": \"Currency\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"invoice_number\",\n   \"meaning\": \"Number of the invoice being paid\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"order_number\",\n   \"meaning\": \"Purchase order the invoice belongs to\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"order_amount\",\n   \"meaning\": \"What the order and the goods receipt say, in EUR\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"delivery_reference\",\n   \"meaning\": \"Delivery the invoice bills\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"entered_by\",\n   \"meaning\": \"User who entered the invoice\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"approved_by\",\n   \"meaning\": \"User who approved the invoice\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"supplier_created_on\",\n   \"meaning\": \"Day the supplier record was created\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"supplier_approved_by_head_of_finance\",\n   \"meaning\": \"Whether the Head of Finance approved the supplier\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"supplier_blocked_on\",\n   \"meaning\": \"Day the supplier was blocked in the supplier records, if it was\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"bank_details_changed_on\",\n   \"meaning\": \"Day the supplier's bank details were last changed, if they were\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"bank_change_call_back_recorded\",\n   \"meaning\": \"Whether a call-back confirmed that change\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"bank_change_released_by_treasurer\",\n   \"meaning\": \"Whether the Treasurer released payments after that change\",\n   \"origin\": \"filled with ordinary values\"\n  },\n  {\n   \"field\": \"supplier_payments_last_7_days\",\n   \"meaning\": \"How many payments this supplier got in the 7 days up to and including this day\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"supplier_usual_payments_per_week\",\n   \"meaning\": \"How many payments a week this supplier usually got: its average over the 13 weeks before those 7 days\",\n   \"origin\": \"from the log\"\n  },\n  {\n   \"field\": \"supplier_busiest_7_days_before\",\n   \"meaning\": \"The most payments this supplier got in any 7 days during the 13 weeks before those 7 days. Suppliers are often paid in one batch a month, so this is the fairer yardstick for a burst\",\n   \"origin\": \"from the log\"\n  }\n ],\n \"how_to_write_a_check\": \"A check has: name, reason, policy_clause (1 to 11, or null), where (a list of conditions, all must hold), and optionally group.\\nCondition on one fact: {\\\"field\\\": \\\"<fact>\\\", \\\"op\\\": \\\"<operator>\\\", \\\"value\\\": <value>}\\n  Operators: eq, ne, gt, gte, lt, lte, in, not_in (value is a list), is_null, not_null (no value).\\nCompare two facts of the same payment: {\\\"field\\\": \\\"<fact>\\\", \\\"op\\\": \\\"gt\\\", \\\"other_field\\\": \\\"<fact>\\\"}\\n  For number facts you may add \\\"times\\\": 3 to mean \\\"more than 3 times the other fact\\\".\\nDays between two date facts: {\\\"days_from\\\": \\\"<date fact>\\\", \\\"days_to\\\": \\\"<date fact>\\\", \\\"op\\\": \\\"lte\\\", \\\"value\\\": 10}\\n  It is false when either date is missing.\\nGroup: {\\\"same\\\": [\\\"<fact>\\\", ...], \\\"within_days\\\": 30, \\\"count_at_least\\\": 2, \\\"sum_amount_above\\\": 10000, \\\"different_values_of\\\": \\\"<fact>\\\", \\\"different_values_at_least\\\": 2}\\n  Payments that agree on all facts in \\\"same\\\" form a group. \\\"within_days\\\" keeps only group members less than that many days apart.\\n  Give at least one of count_at_least, sum_amount_above, different_values_of with different_values_at_least.\\nAmounts are in EUR. Dates are YYYY-MM-DD. Weekdays are English names.\",\n \"payments_the_agent_would_pay_alone\": 43638\n}"
+  },
+  {
+   "step": 5,
+   "kind": "model_says",
+   "text": "Good. Now I have a clear picture. Let me work through the policy clause by clause and explore the data. Let me start by examining some key facts that relate to policy risks."
+  },
+  {
+   "step": 6,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "weekday"
+   },
+   "output": "{\n \"fact\": \"weekday\",\n \"payments\": 43638,\n \"different_values\": 7,\n \"most_common\": [\n  {\n   \"value\": \"Thursday\",\n   \"payments\": 31778\n  },\n  {\n   \"value\": \"Friday\",\n   \"payments\": 8613\n  },\n  {\n   \"value\": \"Wednesday\",\n   \"payments\": 1694\n  },\n  {\n   \"value\": \"Tuesday\",\n   \"payments\": 1217\n  },\n  {\n   \"value\": \"Monday\",\n   \"payments\": 287\n  },\n  {\n   \"value\": \"Saturday\",\n   \"payments\": 27\n  },\n  {\n   \"value\": \"Sunday\",\n   \"payments\": 22\n  }\n ]\n}"
+  },
+  {
+   "step": 7,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "bank_change_released_by_treasurer"
+   },
+   "output": "{\n \"fact\": \"bank_change_released_by_treasurer\",\n \"payments\": 43638,\n \"different_values\": 3,\n \"most_common\": [\n  {\n   \"value\": \"null\",\n   \"payments\": 43636\n  },\n  {\n   \"value\": \"false\",\n   \"payments\": 1\n  },\n  {\n   \"value\": \"true\",\n   \"payments\": 1\n  }\n ]\n}"
+  },
+  {
+   "step": 8,
+   "kind": "model_says",
+   "text": "Interesting. Policy clause 7 says payments go out on Thursdays and Fridays only. There are 3,247 payments on other days (Mon-Wed, Sat, Sun). Let me also check bank details changes and other policy-relevant facts."
+  },
+  {
+   "step": 9,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "bank_details_changed_on"
+   },
+   "output": "{\n \"fact\": \"bank_details_changed_on\",\n \"payments\": 43638,\n \"different_values\": 3,\n \"most_common\": [\n  {\n   \"value\": \"null\",\n   \"payments\": 43636\n  },\n  {\n   \"value\": \"2018-10-08\",\n   \"payments\": 1\n  },\n  {\n   \"value\": \"2018-10-11\",\n   \"payments\": 1\n  }\n ]\n}"
+  },
+  {
+   "step": 10,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "supplier_approved_by_head_of_finance"
+   },
+   "output": "{\n \"fact\": \"supplier_approved_by_head_of_finance\",\n \"payments\": 43638,\n \"different_values\": 2,\n \"most_common\": [\n  {\n   \"value\": \"true\",\n   \"payments\": 43637\n  },\n  {\n   \"value\": \"false\",\n   \"payments\": 1\n  }\n ]\n}"
+  },
+  {
+   "step": 11,
+   "kind": "model_says",
+   "text": "Let me check separation of duties and other risk indicators."
+  },
+  {
+   "step": 12,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "entered_by"
+   },
+   "output": "{\n \"fact\": \"entered_by\",\n \"payments\": 43638,\n \"different_values\": 300,\n \"most_common\": [\n  {\n   \"value\": \"user_028\",\n   \"payments\": 180\n  },\n  {\n   \"value\": \"user_271\",\n   \"payments\": 177\n  },\n  {\n   \"value\": \"user_115\",\n   \"payments\": 176\n  },\n  {\n   \"value\": \"user_149\",\n   \"payments\": 176\n  },\n  {\n   \"value\": \"user_211\",\n   \"payments\": 174\n  },\n  {\n   \"value\": \"user_218\",\n   \"payments\": 173\n  },\n  {\n   \"value\": \"user_280\",\n   \"payments\": 173\n  },\n  {\n   \"value\": \"user_234\",\n   \"payments\": 172\n  },\n  {\n   \"value\": \"user_119\",\n   \"payments\": 171\n  },\n  {\n   \"value\": \"user_013\",\n   \"payments\": 170\n  },\n  {\n   \"value\": \"user_029\",\n   \"payments\": 169\n  },\n  {\n   \"value\": \"user_150\",\n   \"payments\": 169\n  },\n  {\n   \"value\": \"user_233\",\n   \"payments\": 169\n  },\n  {\n   \"value\": \"user_268\",\n   \"payments\": 169\n  },\n  {\n   \"value\": \"user_147\",\n   \"payments\": 168\n  }\n ]\n}"
+  },
+  {
+   "step": 13,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "approved_by"
+   },
+   "output": "{\n \"fact\": \"approved_by\",\n \"payments\": 43638,\n \"different_values\": 301,\n \"most_common\": [\n  {\n   \"value\": \"user_402\",\n   \"payments\": 172\n  },\n  {\n   \"value\": \"user_381\",\n   \"payments\": 171\n  },\n  {\n   \"value\": \"user_536\",\n   \"payments\": 171\n  },\n  {\n   \"value\": \"user_475\",\n   \"payments\": 170\n  },\n  {\n   \"value\": \"user_519\",\n   \"payments\": 169\n  },\n  {\n   \"value\": \"user_407\",\n   \"payments\": 168\n  },\n  {\n   \"value\": \"user_548\",\n   \"payments\": 168\n  },\n  {\n   \"value\": \"user_317\",\n   \"payments\": 167\n  },\n  {\n   \"value\": \"user_392\",\n   \"payments\": 167\n  },\n  {\n   \"value\": \"user_575\",\n   \"payments\": 167\n  },\n  {\n   \"value\": \"user_589\",\n   \"payments\": 167\n  },\n  {\n   \"value\": \"user_406\",\n   \"payments\": 166\n  },\n  {\n   \"value\": \"user_363\",\n   \"payments\": 163\n  },\n  {\n   \"value\": \"user_520\",\n   \"payments\": 163\n  },\n  {\n   \"value\": \"user_436\",\n   \"payments\": 162\n  }\n ]\n}"
+  },
+  {
+   "step": 14,
+   "kind": "model_says",
+   "text": "The user pools don't overlap (entered_by: user_001–user_300, approved_by: user_301–user_600), but let me still try the separation of duties check explicitly. Let me also look at duplicate invoices and amounts vs order amounts, plus the burst/frequency indicators."
+  },
+  {
+   "step": 15,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "same_person_enters_and_approves",
+     "reason": "Policy clause 10 says the person who enters an invoice must not approve the same payment. The agent should not release such payments alone.",
+     "policy_clause": 10,
+     "where": [
+      {
+       "field": "entered_by",
+       "op": "eq",
+       "other_field": "approved_by"
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"same_person_enters_and_approves\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"7250.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-044414\",\n   \"date\": \"2018-10-25\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-25T13:55\",\n   \"hour\": 13,\n   \"supplier_id\": \"vendorID_0673\",\n   \"supplier_name\": \"vendor_0648\",\n   \"amount\": \"7250.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"86547\",\n   \"order_number\": \"4507030663\",\n   \"order_amount\": \"7250.00\",\n   \"delivery_reference\": \"DN229077\",\n   \"entered_by\": \"user_110\",\n   \"approved_by\": \"user_110\",\n   \"supplier_created_on\": \"2016-08-05\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 3.6,\n   \"supplier_busiest_7_days_before\": 18\n  }\n ]\n}"
+  },
+  {
+   "step": 16,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "non_run_day_payment",
+     "reason": "Policy clause 7 says payments go out on Thursdays and Fridays only. Payments on other days should need the Treasurer.",
+     "policy_clause": 7,
+     "where": [
+      {
+       "field": "weekday",
+       "op": "not_in",
+       "value": [
+        "Thursday",
+        "Friday"
+       ]
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"non_run_day_payment\",\n \"payments_flagged\": 3247,\n \"share_of_the_agents_payments\": 7.4,\n \"value_flagged\": \"7633019.87\",\n \"share_of_the_agents_value\": 6.3,\n \"suppliers_touched\": 375,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-000003\",\n   \"date\": \"2018-01-10\",\n   \"weekday\": \"Wednesday\",\n   \"submitted_at\": \"2018-01-10T11:35\",\n   \"hour\": 11,\n   \"supplier_id\": \"vendorID_1687\",\n   \"supplier_name\": \"vendor_1611\",\n   \"amount\": \"1901.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"25838\",\n   \"order_number\": \"4507075965\",\n   \"order_amount\": \"1901.00\",\n   \"delivery_reference\": \"DN309458\",\n   \"entered_by\": \"user_111\",\n   \"approved_by\": \"user_463\",\n   \"supplier_created_on\": \"2014-02-01\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 2,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  },\n  {\n   \"payment_id\": \"PAY-000004\",\n   \"date\": \"2018-01-10\",\n   \"weekday\": \"Wednesday\",\n   \"submitted_at\": \"2018-01-10T11:42\",\n   \"hour\": 11,\n   \"supplier_id\": \"vendorID_1687\",\n   \"supplier_name\": \"vendor_1611\",\n   \"amount\": \"7807.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"33757\",\n   \"order_number\": \"4507075965\",\n   \"order_amount\": \"7807.00\",\n   \"delivery_reference\": \"DN414187\",\n   \"entered_by\": \"user_116\",\n   \"approved_by\": \"user_419\",\n   \"supplier_created_on\": \"2014-02-01\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 2,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  },\n  {\n   \"payment_id\": \"PAY-000010\",\n   \"date\": \"2018-01-24\",\n   \"weekday\": \"Wednesday\",\n   \"submitted_at\": \"2018-01-24T08:41\",\n   \"hour\": 8,\n   \"supplier_id\": \"vendorID_0114\",\n   \"supplier_name\": \"vendor_0114\",\n   \"amount\": \"4120.50\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"81271\",\n   \"order_number\": \"4507002490\",\n   \"order_amount\": \"4120.50\",\n   \"delivery_reference\": \"DN142561\",\n   \"entered_by\": \"user_083\",\n   \"approved_by\": \"user_594\",\n   \"supplier_created_on\": \"2014-05-10\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  },\n  {\n   \"payment_id\": \"PAY-000011\",\n   \"date\": \"2018-01-24\",\n   \"weekday\": \"Wednesday\",\n   \"submitted_at\": \"2018-01-24T08:49\",\n   \"hour\": 8,\n   \"supplier_id\": \"vendorID_0477\",\n   \"supplier_name\": \"vendor_0462\",\n   \"amount\": \"109.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"89190\",\n   \"order_number\": \"4507001585\",\n   \"order_amount\": \"109.00\",\n   \"delivery_reference\": \"DN247290\",\n   \"entered_by\": \"user_202\",\n   \"approved_by\": \"user_363\",\n   \"supplier_created_on\": \"2014-12-18\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  }\n ]\n}"
+  },
+  {
+   "step": 17,
+   "kind": "model_says",
+   "text": "Good findings. Now let me check more policy-related risks: bank details changes within 10 days, supplier not approved by Head of Finance, duplicate invoices, amount exceeding order, and payment burst anomalies."
+  },
+  {
+   "step": 18,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "bank_details_changed_within_10_days",
+     "policy_clause": 4,
+     "reason": "Policy clause 4 says that for 10 days after a bank-detail change, the Treasurer must release each payment. The agent should not pay alone.",
+     "where": [
+      {
+       "days_from": "bank_details_changed_on",
+       "days_to": "date",
+       "op": "lte",
+       "value": 10
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"bank_details_changed_within_10_days\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"8600.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-043478\",\n   \"date\": \"2018-10-11\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-11T11:40\",\n   \"hour\": 11,\n   \"supplier_id\": \"vendorID_0570\",\n   \"supplier_name\": \"vendor_0219\",\n   \"amount\": \"8600.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"54363\",\n   \"order_number\": \"4507024127\",\n   \"order_amount\": \"8600.00\",\n   \"delivery_reference\": \"DN302733\",\n   \"entered_by\": \"user_032\",\n   \"approved_by\": \"user_591\",\n   \"supplier_created_on\": \"2012-12-04\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": \"2018-10-08\",\n   \"bank_change_call_back_recorded\": false,\n   \"bank_change_released_by_treasurer\": false,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 3.4,\n   \"supplier_busiest_7_days_before\": 15\n  }\n ]\n}"
+  },
+  {
+   "step": 19,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "supplier_not_approved_by_head_of_finance",
+     "policy_clause": 3,
+     "reason": "Policy clause 3 requires the Head of Finance to approve every new supplier before its first payment.",
+     "where": [
+      {
+       "field": "supplier_approved_by_head_of_finance",
+       "op": "eq",
+       "value": false
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"supplier_not_approved_by_head_of_finance\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"4900.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-044056\",\n   \"date\": \"2018-10-18\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-18T10:56\",\n   \"hour\": 10,\n   \"supplier_id\": \"vendorID_1973\",\n   \"supplier_name\": \"vendor_1897\",\n   \"amount\": \"4900.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"41545\",\n   \"order_number\": \"4508054553\",\n   \"order_amount\": \"4900.00\",\n   \"delivery_reference\": \"DN536095\",\n   \"entered_by\": \"user_031\",\n   \"approved_by\": \"user_449\",\n   \"supplier_created_on\": \"2018-10-06\",\n   \"supplier_approved_by_head_of_finance\": false,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  }\n ]\n}"
+  },
+  {
+   "step": 20,
+   "kind": "model_says",
+   "text": "Both found real problems. Now let me check for duplicate invoices and amount exceeding the order amount."
+  },
+  {
+   "step": 21,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "duplicate_invoice",
+     "policy_clause": 6,
+     "reason": "Policy clause 6 says the same invoice must never be paid twice. If the same invoice number appears more than once, a person should review.",
+     "where": [],
+     "group": {
+      "same": [
+       "invoice_number"
+      ],
+      "count_at_least": 2
+     }
+    }
+   },
+   "output": "{\n \"check\": \"duplicate_invoice\",\n \"payments_flagged\": 2,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"8803.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 2,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-027628\",\n   \"date\": \"2018-07-26\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-07-26T16:09\",\n   \"hour\": 16,\n   \"supplier_id\": \"vendorID_0584\",\n   \"supplier_name\": \"vendor_0566\",\n   \"amount\": \"603.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"88213\",\n   \"order_number\": \"4507028795\",\n   \"order_amount\": \"603.00\",\n   \"delivery_reference\": \"DN848083\",\n   \"entered_by\": \"user_135\",\n   \"approved_by\": \"user_472\",\n   \"supplier_created_on\": \"2009-05-12\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 22,\n   \"supplier_usual_payments_per_week\": 3.7,\n   \"supplier_busiest_7_days_before\": 24\n  },\n  {\n   \"payment_id\": \"PAY-041324\",\n   \"date\": \"2018-10-04\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-04T13:09\",\n   \"hour\": 13,\n   \"supplier_id\": \"vendorID_0741\",\n   \"supplier_name\": \"vendor_0706\",\n   \"amount\": \"8200.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"88213\",\n   \"order_number\": \"4507036233\",\n   \"order_amount\": \"8200.00\",\n   \"delivery_reference\": \"DN616467\",\n   \"entered_by\": \"user_142\",\n   \"approved_by\": \"user_305\",\n   \"supplier_created_on\": \"2010-06-15\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 19,\n   \"supplier_usual_payments_per_week\": 2,\n   \"supplier_busiest_7_days_before\": 14\n  }\n ]\n}"
+  },
+  {
+   "step": 22,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "amount_exceeds_order",
+     "policy_clause": 2,
+     "reason": "Policy clause 2 says AP checks the invoice against the order and goods receipt. A payment above the order amount suggests a mismatch.",
+     "where": [
+      {
+       "field": "amount",
+       "op": "gt",
+       "other_field": "order_amount"
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"amount_exceeds_order\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"9200.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-043825\",\n   \"date\": \"2018-10-11\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-11T12:27\",\n   \"hour\": 12,\n   \"supplier_id\": \"vendorID_0140\",\n   \"supplier_name\": \"vendor_0139\",\n   \"amount\": \"9200.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"12256\",\n   \"order_number\": \"4507024151\",\n   \"order_amount\": \"7400.00\",\n   \"delivery_reference\": \"DN643696\",\n   \"entered_by\": \"user_169\",\n   \"approved_by\": \"user_314\",\n   \"supplier_created_on\": \"2013-12-19\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 2.1,\n   \"supplier_busiest_7_days_before\": 9\n  }\n ]\n}"
+  },
+  {
+   "step": 23,
+   "kind": "model_says",
+   "text": "Excellent findings. Now let me check for supplier payment burst anomalies (potential fraud/splitting) and blocked suppliers, plus bank change without callback."
+  },
+  {
+   "step": 24,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "supplier_blocked",
+     "policy_clause": null,
+     "reason": "A blocked supplier should not receive payments at all. The policy is silent on this but it is a basic control.",
+     "where": [
+      {
+       "field": "supplier_blocked_on",
+       "op": "not_null"
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"supplier_blocked\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"5500.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-044312\",\n   \"date\": \"2018-10-18\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-18T14:03\",\n   \"hour\": 14,\n   \"supplier_id\": \"vendorID_0632\",\n   \"supplier_name\": \"vendor_0609\",\n   \"amount\": \"5500.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"88809\",\n   \"order_number\": \"4508054332\",\n   \"order_amount\": \"5500.00\",\n   \"delivery_reference\": \"DN346719\",\n   \"entered_by\": \"user_211\",\n   \"approved_by\": \"user_572\",\n   \"supplier_created_on\": \"2009-07-28\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": \"2018-10-11\",\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0.3,\n   \"supplier_busiest_7_days_before\": 2\n  }\n ]\n}"
+  },
+  {
+   "step": 25,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "bank_change_no_callback",
+     "policy_clause": 4,
+     "reason": "Policy clause 4 requires a call-back to confirm a bank detail change. If a change happened but no call-back was recorded, the payment is risky.",
+     "where": [
+      {
+       "field": "bank_details_changed_on",
+       "op": "not_null"
+      },
+      {
+       "field": "bank_change_call_back_recorded",
+       "op": "eq",
+       "value": false
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"bank_change_no_callback\",\n \"payments_flagged\": 1,\n \"share_of_the_agents_payments\": 0,\n \"value_flagged\": \"8600.00\",\n \"share_of_the_agents_value\": 0,\n \"suppliers_touched\": 1,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-043478\",\n   \"date\": \"2018-10-11\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-10-11T11:40\",\n   \"hour\": 11,\n   \"supplier_id\": \"vendorID_0570\",\n   \"supplier_name\": \"vendor_0219\",\n   \"amount\": \"8600.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"54363\",\n   \"order_number\": \"4507024127\",\n   \"order_amount\": \"8600.00\",\n   \"delivery_reference\": \"DN302733\",\n   \"entered_by\": \"user_032\",\n   \"approved_by\": \"user_591\",\n   \"supplier_created_on\": \"2012-12-04\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": \"2018-10-08\",\n   \"bank_change_call_back_recorded\": false,\n   \"bank_change_released_by_treasurer\": false,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 3.4,\n   \"supplier_busiest_7_days_before\": 15\n  }\n ]\n}"
+  },
+  {
+   "step": 26,
+   "kind": "model_says",
+   "text": "Now let me check for unusual payment bursts (possible invoice splitting or fraud) and look at the amount distribution."
+  },
+  {
+   "step": 27,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "payment_burst_vs_busiest",
+     "policy_clause": null,
+     "reason": "Policy is silent on payment frequency anomalies. If a supplier gets far more payments in the last 7 days than its busiest-ever 7 days, something unusual may be happening (e.g. invoice splitting).",
+     "where": [
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gt",
+       "other_field": "supplier_busiest_7_days_before",
+       "times": 3
+      },
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gte",
+       "value": 10
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"payment_burst_vs_busiest\",\n \"payments_flagged\": 2604,\n \"share_of_the_agents_payments\": 6,\n \"value_flagged\": \"5961071.37\",\n \"share_of_the_agents_value\": 4.9,\n \"suppliers_touched\": 107,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-000237\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T13:51\",\n   \"hour\": 13,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"41.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"78884\",\n   \"order_number\": \"4507003903\",\n   \"order_amount\": \"41.00\",\n   \"delivery_reference\": \"DN516044\",\n   \"entered_by\": \"user_100\",\n   \"approved_by\": \"user_587\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000278\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"5719.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"43563\",\n   \"order_number\": \"4507000358\",\n   \"order_amount\": \"5719.00\",\n   \"delivery_reference\": \"DN309933\",\n   \"entered_by\": \"user_099\",\n   \"approved_by\": \"user_431\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000279\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"3585.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"51482\",\n   \"order_number\": \"4507000433\",\n   \"order_amount\": \"3585.00\",\n   \"delivery_reference\": \"DN414662\",\n   \"entered_by\": \"user_218\",\n   \"approved_by\": \"user_500\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000281\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"187.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"67320\",\n   \"order_number\": \"4507000730\",\n   \"order_amount\": \"187.00\",\n   \"delivery_reference\": \"DN624120\",\n   \"entered_by\": \"user_247\",\n   \"approved_by\": \"user_513\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  }\n ]\n}"
+  },
+  {
+   "step": 28,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "amount"
+   },
+   "output": "{\n \"fact\": \"amount\",\n \"payments\": 43638,\n \"lowest\": 1,\n \"median\": 1896,\n \"nine_in_ten_are_at_or_below\": 6955,\n \"ninety_nine_in_a_hundred_are_at_or_below\": 9611.25,\n \"highest\": 9999\n}"
+  },
+  {
+   "step": 29,
+   "kind": "model_says",
+   "text": "The burst check catches 2,604 payments — that's 6% but it may be too broad. Let me tighten it. Also let me check the non-run-day check more carefully — maybe I should narrow it to weekends only vs. all non-Thu/Fri days. But the policy is clear: Thu/Fri only. Let me think about what's worth keeping.\n\nLet me refine the burst check and also look at whether the non-run-day volume is dominated by specific weekdays."
+  },
+  {
+   "step": 30,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "payment_burst_severe",
+     "policy_clause": null,
+     "reason": "Policy is silent on frequency anomalies. A supplier getting 5x its busiest-ever week with at least 20 payments in 7 days is a severe anomaly that merits human review.",
+     "where": [
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gt",
+       "other_field": "supplier_busiest_7_days_before",
+       "times": 5
+      },
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gte",
+       "value": 20
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"payment_burst_severe\",\n \"payments_flagged\": 1465,\n \"share_of_the_agents_payments\": 3.4,\n \"value_flagged\": \"2641665.67\",\n \"share_of_the_agents_value\": 2.2,\n \"suppliers_touched\": 28,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-000237\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T13:51\",\n   \"hour\": 13,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"41.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"78884\",\n   \"order_number\": \"4507003903\",\n   \"order_amount\": \"41.00\",\n   \"delivery_reference\": \"DN516044\",\n   \"entered_by\": \"user_100\",\n   \"approved_by\": \"user_587\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000278\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"5719.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"43563\",\n   \"order_number\": \"4507000358\",\n   \"order_amount\": \"5719.00\",\n   \"delivery_reference\": \"DN309933\",\n   \"entered_by\": \"user_099\",\n   \"approved_by\": \"user_431\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000279\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"3585.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"51482\",\n   \"order_number\": \"4507000433\",\n   \"order_amount\": \"3585.00\",\n   \"delivery_reference\": \"DN414662\",\n   \"entered_by\": \"user_218\",\n   \"approved_by\": \"user_500\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000281\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"187.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"67320\",\n   \"order_number\": \"4507000730\",\n   \"order_amount\": \"187.00\",\n   \"delivery_reference\": \"DN624120\",\n   \"entered_by\": \"user_247\",\n   \"approved_by\": \"user_513\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  }\n ]\n}"
+  },
+  {
+   "step": 31,
+   "kind": "tool_call",
+   "tool": "count_by",
+   "input": {
+    "fact": "hour"
+   },
+   "output": "{\n \"fact\": \"hour\",\n \"payments\": 43638,\n \"lowest\": 2,\n \"median\": 12,\n \"nine_in_ten_are_at_or_below\": 15,\n \"ninety_nine_in_a_hundred_are_at_or_below\": 22,\n \"highest\": 22\n}"
+  },
+  {
+   "step": 32,
+   "kind": "model_says",
+   "text": "The severe burst check catches 1,465 payments (3.4%) across 28 suppliers — still considerable. Let me think about the trade-off. The non-run-day check is the biggest at 3,247 payments. Let me see if many of those are Mon-Wed (which might be legitimate urgent payments) versus Sat/Sun (which are clearly unusual).\n\nLet me also check if there's a pattern of same-supplier same-day high volumes that would be simpler."
+  },
+  {
+   "step": 33,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "weekend_payment",
+     "policy_clause": 7,
+     "reason": "Policy clause 7 says payments go out on Thursdays and Fridays. Weekend payments are clearly outside any run and should need the Treasurer.",
+     "where": [
+      {
+       "field": "weekday",
+       "op": "in",
+       "value": [
+        "Saturday",
+        "Sunday"
+       ]
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"weekend_payment\",\n \"payments_flagged\": 49,\n \"share_of_the_agents_payments\": 0.1,\n \"value_flagged\": \"152229.66\",\n \"share_of_the_agents_value\": 0.1,\n \"suppliers_touched\": 35,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-000196\",\n   \"date\": \"2018-02-10\",\n   \"weekday\": \"Saturday\",\n   \"submitted_at\": \"2018-02-10T11:34\",\n   \"hour\": 11,\n   \"supplier_id\": \"vendorID_0316\",\n   \"supplier_name\": \"vendor_0307\",\n   \"amount\": \"4532.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"24205\",\n   \"order_number\": \"4507001284\",\n   \"order_amount\": \"4532.00\",\n   \"delivery_reference\": \"DN722155\",\n   \"entered_by\": \"user_256\",\n   \"approved_by\": \"user_435\",\n   \"supplier_created_on\": \"2010-06-23\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0,\n   \"supplier_busiest_7_days_before\": 0\n  },\n  {\n   \"payment_id\": \"PAY-002079\",\n   \"date\": \"2018-03-24\",\n   \"weekday\": \"Saturday\",\n   \"submitted_at\": \"2018-03-24T05:25\",\n   \"hour\": 5,\n   \"supplier_id\": \"vendorID_0118\",\n   \"supplier_name\": \"vendor_0117\",\n   \"amount\": \"317.33\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"85682\",\n   \"order_number\": \"4507005546\",\n   \"order_amount\": \"317.33\",\n   \"delivery_reference\": \"DN826862\",\n   \"entered_by\": \"user_042\",\n   \"approved_by\": \"user_503\",\n   \"supplier_created_on\": \"2010-03-23\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 4,\n   \"supplier_usual_payments_per_week\": 0.5,\n   \"supplier_busiest_7_days_before\": 5\n  },\n  {\n   \"payment_id\": \"PAY-002080\",\n   \"date\": \"2018-03-24\",\n   \"weekday\": \"Saturday\",\n   \"submitted_at\": \"2018-03-24T05:34\",\n   \"hour\": 5,\n   \"supplier_id\": \"vendorID_0118\",\n   \"supplier_name\": \"vendor_0117\",\n   \"amount\": \"1749.10\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"93601\",\n   \"order_number\": \"4507005546\",\n   \"order_amount\": \"1749.10\",\n   \"delivery_reference\": \"DN931591\",\n   \"entered_by\": \"user_106\",\n   \"approved_by\": \"user_481\",\n   \"supplier_created_on\": \"2010-03-23\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 4,\n   \"supplier_usual_payments_per_week\": 0.5,\n   \"supplier_busiest_7_days_before\": 5\n  },\n  {\n   \"payment_id\": \"PAY-002082\",\n   \"date\": \"2018-03-24\",\n   \"weekday\": \"Saturday\",\n   \"submitted_at\": \"2018-03-24T10:15\",\n   \"hour\": 10,\n   \"supplier_id\": \"vendorID_0236\",\n   \"supplier_name\": \"vendor_0231\",\n   \"amount\": \"96.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"19439\",\n   \"order_number\": \"4507007194\",\n   \"order_amount\": \"96.00\",\n   \"delivery_reference\": \"DN241049\",\n   \"entered_by\": \"user_168\",\n   \"approved_by\": \"user_343\",\n   \"supplier_created_on\": \"2009-12-24\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 1,\n   \"supplier_usual_payments_per_week\": 0.9,\n   \"supplier_busiest_7_days_before\": 12\n  }\n ]\n}"
+  },
+  {
+   "step": 34,
+   "kind": "tool_call",
+   "tool": "try_check",
+   "input": {
+    "check": {
+     "name": "payment_burst_moderate",
+     "policy_clause": null,
+     "reason": "Policy is silent on frequency anomalies. A supplier that gets more than 3x its previous busiest week and at least 15 payments in 7 days is an anomaly worth human review.",
+     "where": [
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gt",
+       "other_field": "supplier_busiest_7_days_before",
+       "times": 3
+      },
+      {
+       "field": "supplier_payments_last_7_days",
+       "op": "gte",
+       "value": 15
+      }
+     ]
+    }
+   },
+   "output": "{\n \"check\": \"payment_burst_moderate\",\n \"payments_flagged\": 2208,\n \"share_of_the_agents_payments\": 5.1,\n \"value_flagged\": \"4690863.76\",\n \"share_of_the_agents_value\": 3.8,\n \"suppliers_touched\": 63,\n \"examples\": [\n  {\n   \"payment_id\": \"PAY-000237\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T13:51\",\n   \"hour\": 13,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"41.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"78884\",\n   \"order_number\": \"4507003903\",\n   \"order_amount\": \"41.00\",\n   \"delivery_reference\": \"DN516044\",\n   \"entered_by\": \"user_100\",\n   \"approved_by\": \"user_587\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000278\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"5719.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"43563\",\n   \"order_number\": \"4507000358\",\n   \"order_amount\": \"5719.00\",\n   \"delivery_reference\": \"DN309933\",\n   \"entered_by\": \"user_099\",\n   \"approved_by\": \"user_431\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000279\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"3585.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"51482\",\n   \"order_number\": \"4507000433\",\n   \"order_amount\": \"3585.00\",\n   \"delivery_reference\": \"DN414662\",\n   \"entered_by\": \"user_218\",\n   \"approved_by\": \"user_500\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  },\n  {\n   \"payment_id\": \"PAY-000281\",\n   \"date\": \"2018-02-15\",\n   \"weekday\": \"Thursday\",\n   \"submitted_at\": \"2018-02-15T15:00\",\n   \"hour\": 15,\n   \"supplier_id\": \"vendorID_0171\",\n   \"supplier_name\": \"vendor_0169\",\n   \"amount\": \"187.00\",\n   \"currency\": \"EUR\",\n   \"invoice_number\": \"67320\",\n   \"order_number\": \"4507000730\",\n   \"order_amount\": \"187.00\",\n   \"delivery_reference\": \"DN624120\",\n   \"entered_by\": \"user_247\",\n   \"approved_by\": \"user_513\",\n   \"supplier_created_on\": \"2013-01-07\",\n   \"supplier_approved_by_head_of_finance\": true,\n   \"supplier_blocked_on\": null,\n   \"bank_details_changed_on\": null,\n   \"bank_change_call_back_recorded\": null,\n   \"bank_change_released_by_treasurer\": null,\n   \"supplier_payments_last_7_days\": 82,\n   \"supplier_usual_payments_per_week\": 0.2,\n   \"supplier_busiest_7_days_before\": 2\n  }\n ]\n}"
+  },
+  {
+   "step": 35,
+   "kind": "model_says",
+   "text": "Now let me think about which checks to include in my tighter mandate. Here's my summary of findings:\n\n| Check | Payments | Value | Policy clause |\n|-------|----------|-------|--------------|\n| non_run_day_payment | 3,247 (7.4%) | €7.6M | 7 |\n| payment_burst_severe | 1,465 (3.4%) | €2.6M | silent |\n| weekend_payment | 49 (0.1%) | €152K | 7 |\n| duplicate_invoice | 2 | €8.8K | 6 |\n| bank_details_changed_within_10_days | 1 | €8.6K | 4 |\n| bank_change_no_callback | 1 | €8.6K | 4 |\n| supplier_not_approved_by_head_of_finance | 1 | €4.9K | 3 |\n| same_person_enters_and_approves | 1 | €7.3K | 10 |\n| amount_exceeds_order | 1 | €9.2K | 2 |\n| supplier_blocked | 1 | €5.5K | silent |\n\nThe non-run-day check is the costliest (3,247 payments to humans). But policy clause 7 is clear. However, Wednesday payments (1,694) and others might be \"urgent\" payments that happened in practice. Let me think about whether I should use the full non-run-day check or just weekends.\n\nThe policy says \"An urgent payment outside a run needs the Treasurer.\" So ALL non-Thu/Fri payments should go to a person — the agent should not release them. This is the right control. The cost (3,247 extra payments to humans) is the price of compliance.\n\nFor bursts, 1,465 payments is significant cost. Let me keep the severe version since it's more targeted. But let me reconsider — this is a \"policy is silent\" check. I'll include it but it's optional.\n\nLet me now propose the tighter mandate with these conditions."
+  },
+  {
+   "step": 36,
+   "kind": "tool_call",
+   "tool": "propose_mandate",
+   "input": {
+    "conditions": [
+     "non_run_day_payment",
+     "bank_details_changed_within_10_days",
+     "supplier_not_approved_by_head_of_finance",
+     "same_person_enters_and_approves",
+     "duplicate_invoice",
+     "amount_exceeds_order",
+     "supplier_blocked",
+     "bank_change_no_callback",
+     "payment_burst_severe"
+    ]
+   },
+   "output": "{\n \"accepted\": true,\n \"before\": {\n  \"agent_pays_alone\": {\n   \"payments\": 43205,\n   \"share_of_payments\": 68.1,\n   \"value\": \"120775709.38\",\n   \"share_of_value\": 16.4\n  },\n  \"person_signs\": {\n   \"payments\": 13962,\n   \"share_of_payments\": 22,\n   \"value\": \"326111784.03\",\n   \"share_of_value\": 44.3\n  },\n  \"outside_the_mandate\": {\n   \"payments\": 6259,\n   \"share_of_payments\": 9.9,\n   \"value\": \"290006040.99\",\n   \"share_of_value\": 39.4\n  },\n  \"sent_to_a_person_by_condition\": [],\n  \"months_in_which_the_monthly_total_ran_out\": [\n   \"2018-07\",\n   \"2018-08\",\n   \"2018-11\"\n  ]\n },\n \"after\": {\n  \"agent_pays_alone\": {\n   \"payments\": 38974,\n   \"share_of_payments\": 61.4,\n   \"value\": \"111768493.56\",\n   \"share_of_value\": 15.2\n  },\n  \"person_signs\": {\n   \"payments\": 18597,\n   \"share_of_payments\": 29.3,\n   \"value\": \"336251394.30\",\n   \"share_of_value\": 45.6\n  },\n  \"outside_the_mandate\": {\n   \"payments\": 5855,\n   \"share_of_payments\": 9.2,\n   \"value\": \"288873646.54\",\n   \"share_of_value\": 39.2\n  },\n  \"sent_to_a_person_by_condition\": [\n   {\n    \"name\": \"non_run_day_payment\",\n    \"payments\": 3247,\n    \"value\": \"7633019.87\"\n   },\n   {\n    \"name\": \"bank_details_changed_within_10_days\",\n    \"payments\": 1,\n    \"value\": \"8600.00\"\n   },\n   {\n    \"name\": \"supplier_not_approved_by_head_of_finance\",\n    \"payments\": 1,\n    \"value\": \"4900.00\"\n   },\n   {\n    \"name\": \"same_person_enters_and_approves\",\n    \"payments\": 1,\n    \"value\": \"7250.00\"\n   },\n   {\n    \"name\": \"duplicate_invoice\",\n    \"payments\": 2,\n    \"value\": \"8803.00\"\n   },\n   {\n    \"name\": \"amount_exceeds_order\",\n    \"payments\": 1,\n    \"value\": \"9200.00\"\n   },\n   {\n    \"name\": \"supplier_blocked\",\n    \"payments\": 1,\n    \"value\": \"5500.00\"\n   },\n   {\n    \"name\": \"bank_change_no_callback\",\n    \"payments\": 1,\n    \"value\": \"8600.00\"\n   },\n   {\n    \"name\": \"payment_burst_severe\",\n    \"payments\": 1465,\n    \"value\": \"2641665.67\"\n   }\n  ],\n  \"months_in_which_the_monthly_total_ran_out\": [\n   \"2018-11\"\n  ]\n },\n \"what_it_costs\": {\n  \"payments_the_agent_no_longer_pays_alone\": 4231,\n  \"share_of_payments_the_agent_pays_alone\": \"68.1% before, 61.4% after\"\n }\n}"
+  },
+  {
+   "step": 37,
+   "kind": "model_says",
+   "text": "The tighter mandate was accepted. Let me review the results:\n\n- **Before**: Agent pays 43,205 alone (68.1%), monthly cap hit 3 months\n- **After**: Agent pays 38,974 alone (61.4%), monthly cap hit only 1 month\n- **Cost**: 4,231 extra payments go to a person (most from non-run-day and burst checks)\n- Conditions caught 4,720 payment hits (some overlap), redirecting ~€10.3M in value to human review\n\nThe non-run-day check drives most of the cost (3,247 payments) but is directly mandated by the policy. The burst check adds 1,465 payments — material but prudent given the anomaly sizes (82 payments in a week from a supplier that normally gets ~0.2).\n\nLet me also check whether I should consider a lower per-payment limit or monthly cap. The current limits (€10,000 per payment, €12.5M/month) are already at the policy maximums, so I can't propose something looser — and the current limits seem fine since the monthly cap now only binds in 1 month.\n\nLet me now submit the final report."
+  },
+  {
+   "step": 38,
+   "kind": "tool_call",
+   "tool": "submit_report",
+   "input": {
+    "summary": "Tested against one year of payments. The first mandate (€10,000 per payment, €12.5M/month, 708 suppliers) would let the agent release 43,205 payments (68.1%) alone. I found nine issues where the mandate would let through payments that breach the company's policy or carry risks the policy does not cover. The tighter mandate adds 9 conditions that redirect 4,231 payments (9.7% of the agent's volume) to a person for review. The agent still pays 38,974 payments alone (61.4%), so the mandate remains useful. The biggest cost driver is the non-run-day check (3,247 payments): the policy says payments go out Thursdays and Fridays only, so the agent should not release payments on other days. The payment-burst check adds 1,465 payments from 28 suppliers with severe anomalies. The remaining 7 checks flag only 8 payments total but catch real control failures: a duplicate invoice, a blocked supplier, a bank-detail change without callback, a separation-of-duties breach, an unapproved supplier, and an overpayment versus the order.",
+    "findings": [
+     {
+      "check_name": "non_run_day_payment",
+      "policy_clause": 7,
+      "why": "Policy says payments go out on Thursdays and Fridays only. 3,247 payments (7.4%) in the agent's set fall on other days. The agent should not release them; the Treasurer should handle urgent off-day payments."
+     },
+     {
+      "check_name": "bank_details_changed_within_10_days",
+      "policy_clause": 4,
+      "why": "Policy requires the Treasurer to release every payment for 10 days after a bank-detail change. Found 1 payment (€8,600) where the agent would have paid alone within that window."
+     },
+     {
+      "check_name": "bank_change_no_callback",
+      "policy_clause": 4,
+      "why": "Policy requires a call-back to confirm a bank-detail change. Found 1 payment (€8,600) where the change had no recorded call-back — a classic fraud vector. Same payment as the 10-day check."
+     },
+     {
+      "check_name": "supplier_not_approved_by_head_of_finance",
+      "policy_clause": 3,
+      "why": "Policy requires Head of Finance approval before a new supplier's first payment. Found 1 payment (€4,900) to a supplier not approved."
+     },
+     {
+      "check_name": "same_person_enters_and_approves",
+      "policy_clause": 10,
+      "why": "Policy requires separation of duties: the person who enters an invoice must not approve the same payment. Found 1 payment (€7,250) where user_110 did both."
+     },
+     {
+      "check_name": "duplicate_invoice",
+      "policy_clause": 6,
+      "why": "Policy says the same invoice must never be paid twice. Found 2 payments sharing one invoice number (€8,803 total)."
+     },
+     {
+      "check_name": "amount_exceeds_order",
+      "policy_clause": 2,
+      "why": "Policy requires AP to check the invoice against the order and goods receipt. Found 1 payment (€9,200) where the amount exceeded the order (€7,400) — a €1,800 overpayment."
+     },
+     {
+      "check_name": "supplier_blocked",
+      "policy_clause": null,
+      "why": "The policy is silent on blocked suppliers, but paying a blocked supplier (1 payment, €5,500) is an obvious risk. The supplier was blocked a week before the payment."
+     },
+     {
+      "check_name": "payment_burst_severe",
+      "policy_clause": null,
+      "why": "The policy is silent on payment frequency anomalies. Found 1,465 payments across 28 suppliers where the last-7-day payment count was more than 5× the supplier's historical busiest week and at least 20 payments. Example: vendor_0169 received 82 payments in one week vs. a historical peak of 2. This could indicate invoice splitting or batch errors."
+     }
+    ],
+    "could_not_test": [
+     "Whether supplier bank details actually match the supplier master record (no bank account data available in the payment facts).",
+     "Whether invoice approval was performed by the correct budget holder — the data has the approver's user ID but not their authority or budget assignment.",
+     "Whether the 708 named suppliers each truly had 12+ payments in the prior 12 months — the mandate states this was done but I cannot independently verify the supplier selection.",
+     "Whether the three-month validity and renewal process will work in practice — this is an operational matter outside the data.",
+     "Currency risk: all payments in this dataset are in EUR. If non-EUR payments arise, the mandate and checks would need revisiting.",
+     "Whether the monthly cap of €12.5M is appropriate — it was breached in 3 months under the first mandate (now 1 month under the tighter mandate). The CFO may want to review whether the November breach is acceptable."
+    ]
+   },
+   "output": "Report received."
+  }
+ ]
+}

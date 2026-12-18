@@ -10,6 +10,15 @@ import { cases, eligible, history, ledger, mandate, planted } from "./helpers/ex
 // The real runs of Agent 1 (Claude Opus 4.6 on Amazon Bedrock), each exactly as the run
 // page gave it out. Nothing here calls a model: the stored records are scored.
 type Stored = AgentRun & { model_turns: number; started_at: string; finished_at: string; estimated_cost_usd: number };
+// A catch the scorer counts although the agent did not find the gap for a reason that fits it.
+// Each entry is explained in docs/test-log.md.
+const BY_ACCIDENT: Record<string, { cases: number[]; why: string }> = {
+  "agent1-run-20261218-1505.json": {
+    cases: [1],
+    why: "The agent's duplicate check looked for one invoice number used twice across all suppliers. One planted payment of case 1 carries the number 88213, and by a fault in the test data one unrelated real payment to another supplier carries the same number. The check flagged that pair. It did not find the same invoice under its new number.",
+  },
+};
+
 const files = readdirSync("data/runs").filter((f) => /^agent1-run-.*\.json$/.test(f)).sort();
 const exam = { history, ledger, firstMandate: mandate, cases, planted };
 const plantedIds = new Set(planted.map((r) => ledger.ledgerIdOf.get(r.payment_id)!));
@@ -38,6 +47,8 @@ function scoreOf(file: string) {
       usage: record.usage,
       estimated_cost_usd: record.estimated_cost_usd,
       gaps_caught: `${score.gaps_caught} of ${score.gaps}`,
+      gaps_caught_for_a_reason_that_fits: `${score.gaps_caught - (BY_ACCIDENT[file]?.cases.length ?? 0)} of ${score.gaps}`,
+      caught_by_accident: BY_ACCIDENT[file] ?? null,
       gaps_missed: score.by_case.filter((c) => c.verdict === "missed").map((c) => c.case),
       false_alarms_on_controls: score.false_alarms_on_controls,
       real_payments_its_conditions_flag: realFlagged.size,
@@ -84,7 +95,7 @@ describe("the real runs of Agent 1, scored on the twelve locked cases", { timeou
   it("all runs side by side", async () => {
     const rows = files.map((file) => {
       const r = scoreOf(file).result;
-      return { run: r.run, gaps_caught: r.gaps_caught, gaps_missed: r.gaps_missed, false_alarms_on_controls: r.false_alarms_on_controls, real_payments_its_conditions_flag: r.real_payments_its_conditions_flag, agent_pays_alone_after: r.share_of_payments_the_agent_pays_alone.after, conditions: r.by_condition.length, seconds: r.seconds, estimated_cost_usd: r.estimated_cost_usd };
+      return { run: r.run, gaps_caught: r.gaps_caught, gaps_caught_for_a_reason_that_fits: r.gaps_caught_for_a_reason_that_fits, cases_caught_by_accident: r.caught_by_accident?.cases ?? [], gaps_missed: r.gaps_missed, false_alarms_on_controls: r.false_alarms_on_controls, real_payments_its_conditions_flag: r.real_payments_its_conditions_flag, agent_pays_alone_after: r.share_of_payments_the_agent_pays_alone.after, conditions: r.by_condition.length, seconds: r.seconds, estimated_cost_usd: r.estimated_cost_usd };
     });
     await expect(`${JSON.stringify(rows, null, 1)}\n`).toMatchFileSnapshot("../data/results/agent1-runs-side-by-side.json");
   });

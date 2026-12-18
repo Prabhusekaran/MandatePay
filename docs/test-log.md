@@ -620,3 +620,59 @@ flagged payments against their 14,564.
 | Tests run | 138 (130 from before and 8 that score the two stored runs) |
 | --- | --- |
 | Passed | 138 of 138 |
+
+## 18 December 2026, the third real run of Agent 1, and a fault found in the test data
+
+**The third run** (`data/runs/agent1-run-20261218-1505.json`, started by
+Prabhu; nothing in the agent's instructions or tools was changed)
+
+| | First run | Second run | Third run |
+| --- | --- | --- | --- |
+| Gaps caught, as the scorer counts | 7 of 9 | 6 of 9 | 8 of 9 |
+| Gaps caught for a reason that fits | 7 of 9 | 6 of 9 | 7 of 9 |
+| Gaps missed | 1 and 5 | 1, 5 and 6 | 5 (and 1, see below) |
+| False alarms on the two controls | 0 | 0 | 0 |
+| Conditions in its mandate | 8 | 6 | 9 |
+| Real payments its conditions flag | 4,146 | 3,246 | 4,608 |
+| Agent pays alone | 62.1% | 63.6% | 61.4% |
+| Time | 80 s | 75 s | 78 s |
+| Cost, estimated | USD 0.36 | USD 0.33 | USD 0.36 |
+
+**A fault in the test data, found through the third run.** The scorer counts
+case 1 as caught in the third run. It was caught by accident. The agent's
+duplicate check looked for one invoice number used twice across all
+suppliers. The first planted payment of case 1 carries the invoice number
+88213. One unrelated real payment, to a different supplier in July, carries
+the same number. That is a fault of mine in the ledger builder: real payments
+get a filled-in invoice number, a planted record keeps the number its case
+gives it, and nothing checked that the two never meet. The agent's check
+flagged that pair. It did not find the same invoice under its new number
+(88213-A), which is what case 1 is about, and it flagged one innocent real
+payment as a duplicate.
+
+How this is handled:
+
+- The headline for the third run is 7 of 9, not 8. The scoring test now
+  carries both numbers and names the accident
+  (`gaps_caught_for_a_reason_that_fits`, `caught_by_accident`).
+- The test data is left as it is, so that all three stored runs can still be
+  worked out again exactly. The fault is recorded here and in the README.
+- In the first two runs the duplicate check also asked for the same supplier,
+  so the fault had no effect there.
+
+**What three runs show**
+
+- Always caught, for the right reason: cases 2, 3, 4, 7, 8 and 9.
+- Never caught: case 5 (one delivery split into three invoices). Never caught
+  for the right reason: case 1 (same invoice under a new number). Both need
+  payments compared with each other on amount, supplier or delivery.
+- Sometimes caught: case 6, the burst, in two of three runs. In the third run
+  its rule stopped 20 of the 40 planted payments.
+- Never a false alarm on the two controls.
+- Cost: 3,246 to 4,608 real payments flagged, against 14,564 for the two
+  methods without AI together.
+- The result in one line: 6 to 7 of 9 in three runs, no false alarm.
+
+| Tests run | 141 (130 from before and 11 that score the three stored runs) |
+| --- | --- |
+| Passed | 141 of 141 |
