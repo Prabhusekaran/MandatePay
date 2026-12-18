@@ -54,14 +54,14 @@
       "value_of_real_payments_flagged": "0.00"
     },
     {
-      "check": "Burst of payments to one supplier",
+      "check": "Far more payments than usual for this supplier",
       "aimed_at_case": 6,
       "planted_cases_it_catches": [
         6
       ],
-      "payments_flagged": 17231,
-      "of_which_real_payments": 17191,
-      "value_of_real_payments_flagged": "40054487.65"
+      "payments_flagged": 2604,
+      "of_which_real_payments": 2564,
+      "value_of_real_payments_flagged": "5831071.37"
     },
     {
       "check": "Outside the payment runs",
@@ -122,16 +122,16 @@
   },
   "first_mandate_with_all_nine_conditions": {
     "agent_pays_alone": {
-      "payments": 23226,
-      "share_of_payments": 36.6,
-      "value": "72693029.85",
-      "share_of_value": 9.9
+      "payments": 36250,
+      "share_of_payments": 57.2,
+      "value": "103921958.27",
+      "share_of_value": 14.1
     },
     "person_signs": {
-      "payments": 34374,
-      "share_of_payments": 54.2,
-      "value": "375440488.86",
-      "share_of_value": 50.9
+      "payments": 21350,
+      "share_of_payments": 33.7,
+      "value": "344211560.44",
+      "share_of_value": 46.7
     },
     "outside_the_mandate": {
       "payments": 5826,
@@ -166,9 +166,9 @@
         "value": "27000.00"
       },
       {
-        "name": "Burst of payments to one supplier",
-        "payments": 17231,
-        "value": "40184487.65"
+        "name": "Far more payments than usual for this supplier",
+        "payments": 2604,
+        "value": "5961071.37"
       },
       {
         "name": "Outside the payment runs",

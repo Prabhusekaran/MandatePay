@@ -10,7 +10,15 @@ import type { LedgerField, LedgerPayment } from "./ledger";
 export type Operator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "in" | "not_in" | "is_null" | "not_null";
 
 export type Condition =
-  | { field: LedgerField; op: Operator; value?: string | number | boolean | null | (string | number)[]; other_field?: LedgerField }
+  | {
+      field: LedgerField;
+      op: Operator;
+      value?: string | number | boolean | null | (string | number)[];
+      /** Compare with another fact of the same payment instead of a fixed value. */
+      other_field?: LedgerField;
+      /** With other_field: compare with this many times the other fact, e.g. "more than 5 times the usual". */
+      times?: number;
+    }
   | { days_from: LedgerField; days_to: LedgerField; op: "eq" | "gt" | "gte" | "lt" | "lte"; value: number };
 
 export type Group = {
@@ -41,6 +49,7 @@ const FIELDS = new Set<string>(FIELD_GUIDE.map((f) => f.field));
 const OPERATORS = new Set(["eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "is_null", "not_null"]);
 const MONEY = new Set<string>(["amount", "order_amount"]);
 const DATES = new Set<string>(["date", "supplier_created_on", "supplier_blocked_on", "bank_details_changed_on"]);
+const NUMBERS = new Set<string>(["hour", "supplier_payments_last_7_days", "supplier_usual_payments_per_week", "supplier_busiest_7_days_before"]);
 const DAY = 24 * 60 * 60 * 1000;
 
 const isField = (x: unknown): x is LedgerField => typeof x === "string" && FIELDS.has(x);
@@ -79,7 +88,11 @@ export function parseCheck(input: unknown): Check {
       const hasValue = w.value !== undefined && ["string", "number", "boolean"].includes(typeof w.value);
       if (hasValue === (w.other_field !== undefined)) fail(`condition ${i + 1}: give either value or other_field`);
     }
-    return { field: w.field as LedgerField, op, value: w.value as never, other_field: w.other_field as LedgerField | undefined };
+    if (w.times !== undefined) {
+      if (typeof w.times !== "number" || !Number.isFinite(w.times) || w.times <= 0) fail(`condition ${i + 1}: times must be a positive number`);
+      if (w.other_field === undefined || !NUMBERS.has(w.field as string) || !NUMBERS.has(w.other_field as string)) fail(`condition ${i + 1}: times works only between two number facts`);
+    }
+    return { field: w.field as LedgerField, op, value: w.value as never, other_field: w.other_field as LedgerField | undefined, times: w.times as number | undefined };
   });
 
   let group: Group | undefined;
@@ -142,8 +155,9 @@ function meets(p: LedgerPayment, w: Condition): boolean {
     const list = (w.value as (string | number)[]).map((v) => comparable(w.field, v));
     return list.includes(left) === (w.op === "in");
   }
-  const right = w.other_field !== undefined ? comparable(MONEY.has(w.field) ? w.field : w.other_field, p[w.other_field]) : comparable(w.field, w.value);
+  let right = w.other_field !== undefined ? comparable(MONEY.has(w.field) ? w.field : w.other_field, p[w.other_field]) : comparable(w.field, w.value);
   if (right === null) return false;
+  if (w.times !== undefined && typeof right === "number") right = right * w.times;
   switch (w.op) {
     case "eq":
       return left === right;

@@ -381,3 +381,51 @@ Two limits, stated plainly:
 - The language can count payments in a time window but cannot compare the
   count with a supplier's usual rate. That is why the burst check is so
   costly: large suppliers always have many payments in two days.
+
+## 18 December 2026, Agent 1's loop and a fairer yardstick for bursts (step 5, second piece, still no AI call)
+
+**A better fact for "more than usual".** The first try compared a supplier's
+last 7 days with its average week. That flagged 13,990 real payments, because
+the real suppliers are mostly paid in one batch a month: any batch looks like
+a burst against an average week. The ledger now also carries the busiest 7
+days the supplier had in the 13 weeks before. A hand-written check on that
+yardstick ("more than three times its busiest earlier week, and at least ten
+payments") catches case 6 and flags 2,564 real payments, against 17,191 for
+the first crude check. With all nine hand-written checks as conditions, the
+agent would pay 57% of payments alone, against 68% with no conditions.
+
+**The agent itself, without an AI model.** Built: its instructions, seven
+tools (read the policy, read the mandate, list the facts, look at one fact,
+try a check, propose a tighter mandate, submit the report), the working loop,
+and the scoring of a run on the twelve cases. The AI model is a replaceable
+part. In the tests a scripted stand-in plays its part, so no model was called
+and no credit was spent.
+
+| What | Result |
+| --- | --- |
+| Tests run | 104 (the 92 from before, 1 more for the check language, 11 for the loop, the tools and the scoring) |
+| Passed on the first run | 102 of 104 |
+| Passed after the fix | 104 of 104 |
+
+The two failures were time-outs, not wrong results: scoring a run replays the
+whole year several times and took longer than the 5 seconds a test gets by
+default. Repeated replays are now remembered, and those tests get 30 seconds.
+
+What the tests establish:
+
+- The loop keeps a record of every step: what the model said, each tool it
+  used, what went in and what came back.
+- A model that asks for a tool that does not exist is told so. A model that
+  never finishes is stopped after 40 tool calls. A model that fails ends the
+  run cleanly.
+- A proposal that is looser than the first mandate is refused.
+- No tool answer says which payments are planted, and the policy the agent
+  reads does not name the two gaps left in it.
+- Scoring: a run that proposes nothing catches nothing. The nine hand-written
+  conditions catch 9 of 9 with no false alarm. A blunt proposal, cutting the
+  agent's limit to EUR 1,000, also catches all nine but stops the control
+  payment that is in order, so it is counted against the agent.
+
+One platform limit found for the next piece: a single request to the app may
+run for 60 seconds at most. A whole agent run takes minutes, so it has to run
+step by step, with the page asking for one step at a time.

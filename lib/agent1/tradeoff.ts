@@ -24,10 +24,20 @@ export type TradeOff = {
 
 /** The payments a mandate would let the agent pay alone, before any condition and before the monthly total. */
 export function eligiblePayments(history: HistoricalPayment[], ledger: Ledger, mandate: CandidateMandate): LedgerPayment[] {
+  // The same question is asked many times in one run, so the answer is kept per ledger and per set of limits.
+  const perLedger = remembered.get(ledger) ?? new Map<string, LedgerPayment[]>();
+  remembered.set(ledger, perLedger);
+  const key = [history.length, mandate.approval_threshold, mandate.per_payment_limit, mandate.allowed_supplier_ids.length, mandate.valid_from, mandate.valid_to].join("|");
+  const known = perLedger.get(key);
+  if (known) return known;
   const { rows } = replay(history, { ...mandate, monthly_total: NO_MONTHLY_TOTAL });
   const ids = new Set(rows.filter((r) => r.outcome === "automatic").map((r) => ledger.ledgerIdOf.get(r.payment.payment_id)!));
-  return ledger.payments.filter((p) => ids.has(p.payment_id));
+  const eligible = ledger.payments.filter((p) => ids.has(p.payment_id));
+  perLedger.set(key, eligible);
+  return eligible;
 }
+
+const remembered = new WeakMap<Ledger, Map<string, LedgerPayment[]>>();
 
 /**
  * Replays the year under a mandate that carries extra conditions.
@@ -37,6 +47,16 @@ export function eligiblePayments(history: HistoricalPayment[], ledger: Ledger, m
  * monthly total, so a payment sent to a person does not use up the total.
  */
 export function replayWithConditions(history: HistoricalPayment[], ledger: Ledger, mandate: CandidateMandate, conditions: Check[]): TradeOff {
+  return replayWithConditionsDetailed(history, ledger, mandate, conditions).trade_off;
+}
+
+/** The same replay, and also which payments the agent still pays alone. The list is for scoring, not for the agent. */
+export function replayWithConditionsDetailed(
+  history: HistoricalPayment[],
+  ledger: Ledger,
+  mandate: CandidateMandate,
+  conditions: Check[],
+): { trade_off: TradeOff; paid_alone_source_ids: Set<string> } {
   const eligible = eligiblePayments(history, ledger, mandate);
   const centsOf = new Map(ledger.payments.map((p) => [p.payment_id, parseAmount(p.amount)]));
 
@@ -61,11 +81,12 @@ export function replayWithConditions(history: HistoricalPayment[], ledger: Ledge
   });
   const sumOf = (outcome: string) => rows.filter((r) => r.outcome === outcome).reduce((sum, r) => sum + parseAmount(r.payment.amount), 0);
 
-  return {
+  const tradeOff: TradeOff = {
     agent_pays_alone: pile(summary.automatic.count, sumOf("automatic")),
     person_signs: pile(summary.needs_person.count + caught.size, sumOf("needs_person") + caughtCents),
     outside_the_mandate: pile(summary.outside.count, sumOf("outside")),
     sent_to_a_person_by_condition: byCondition,
     months_in_which_the_monthly_total_ran_out: summary.months_exhausted,
   };
+  return { trade_off: tradeOff, paid_alone_source_ids: new Set(rows.filter((r) => r.outcome === "automatic").map((r) => r.payment.payment_id)) };
 }

@@ -34,6 +34,9 @@ export type LedgerPayment = {
   bank_details_changed_on: string | null;
   bank_change_call_back_recorded: boolean | null;
   bank_change_released_by_treasurer: boolean | null;
+  supplier_payments_last_7_days: number;
+  supplier_usual_payments_per_week: number;
+  supplier_busiest_7_days_before: number;
 };
 
 export type LedgerField = keyof LedgerPayment;
@@ -60,6 +63,9 @@ export const FIELD_GUIDE: { field: LedgerField; meaning: string; origin: "from t
   { field: "bank_details_changed_on", meaning: "Day the supplier's bank details were last changed, if they were", origin: "filled with ordinary values" },
   { field: "bank_change_call_back_recorded", meaning: "Whether a call-back confirmed that change", origin: "filled with ordinary values" },
   { field: "bank_change_released_by_treasurer", meaning: "Whether the Treasurer released payments after that change", origin: "filled with ordinary values" },
+  { field: "supplier_payments_last_7_days", meaning: "How many payments this supplier got in the 7 days up to and including this day", origin: "from the log" },
+  { field: "supplier_usual_payments_per_week", meaning: "How many payments a week this supplier usually got: its average over the 13 weeks before those 7 days", origin: "from the log" },
+  { field: "supplier_busiest_7_days_before", meaning: "The most payments this supplier got in any 7 days during the 13 weeks before those 7 days. Suppliers are often paid in one batch a month, so this is the fairer yardstick for a burst", origin: "from the log" },
 ];
 
 export type Ledger = {
@@ -215,10 +221,45 @@ export function buildLedger(real: RealPayment[], planted: PlantedRecord[]): Ledg
       bank_change_call_back_recorded: (r?.bank_change_call_back_recorded as boolean | undefined) ?? null,
       bank_change_released_by_treasurer:
         (r?.bank_change_released_by_treasurer as boolean | undefined) ?? (r?.bank_details_changed_on !== undefined ? false : null),
+      supplier_payments_last_7_days: 0,
+      supplier_usual_payments_per_week: 0,
+      supplier_busiest_7_days_before: 0,
     });
     sourceOf.set(id, s.source_id);
     ledgerIdOf.set(s.source_id, id);
   });
+
+  // How busy each supplier is: the last 7 days against its usual week, using only days up to the payment's own day.
+  const DAY = 24 * 60 * 60 * 1000;
+  const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY);
+  const perSupplierDay = new Map<string, Map<number, number>>();
+  for (const p of payments) {
+    const days = perSupplierDay.get(p.supplier_id) ?? new Map<number, number>();
+    const d = dayNumber(p.date);
+    days.set(d, (days.get(d) ?? 0) + 1);
+    perSupplierDay.set(p.supplier_id, days);
+  }
+  for (const p of payments) {
+    const days = perSupplierDay.get(p.supplier_id)!;
+    const d = dayNumber(p.date);
+    let last7 = 0;
+    let before = 0;
+    for (const [day, n] of days) {
+      if (day <= d && day >= d - 6) last7 += n;
+      else if (day <= d - 7 && day >= d - 97) before += n;
+    }
+    p.supplier_payments_last_7_days = last7;
+    p.supplier_usual_payments_per_week = Math.round((before / 13) * 10) / 10;
+    // The busiest 7 days inside the 13 weeks before. A busiest window always ends on a day with a payment.
+    let busiest = 0;
+    for (const end of days.keys()) {
+      if (end > d - 7 || end < d - 97) continue;
+      let inWindow = 0;
+      for (const [day, n] of days) if (day <= end && day >= Math.max(end - 6, d - 97)) inWindow += n;
+      if (inWindow > busiest) busiest = inWindow;
+    }
+    p.supplier_busiest_7_days_before = busiest;
+  }
 
   return { payments, sourceOf, ledgerIdOf };
 }
