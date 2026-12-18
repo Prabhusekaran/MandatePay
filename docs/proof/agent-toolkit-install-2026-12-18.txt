@@ -1,0 +1,23 @@
+Run by the repository owner in the Terminal of his own Mac on 18 December 2026.
+The computer's name is left out of the prompt. The commands and their output
+are word for word.
+
+$ aws agent-toolkit add-skill --skill-name aws-amplify
+  Installed aws-amplify (v3) to Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf) — ~/.agents/skills.
+  Installed aws-amplify (v3) to Claude Code — ~/.claude/skills.
+
+$ aws agent-toolkit list-installed-skills
+{
+    "skills": [
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-amplify",
+            "path": "/Users/Prabhu/.agents/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-amplify",
+            "path": "/Users/Prabhu/.claude/skills/aws-amplify/SKILL.md"
+        }
+    ]
+}

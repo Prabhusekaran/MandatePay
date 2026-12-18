@@ -108,6 +108,12 @@ the app's own Bedrock connection. There is no AI key in the app.
 - Limits per run: 40 tool calls, 45 answers of the model, 2,000 tokens per
   answer.
 
+### Proof of the AWS Agent Toolkit
+
+The Amplify skill of the AWS Agent Toolkit was installed and used to build
+this app. What was installed when, and where its use shows in the code, is in
+[`docs/proof/`](docs/proof/README.md).
+
 ## The Mandate Gate
 
 The Mandate Gate is the control, and it holds no AI. It lives in
