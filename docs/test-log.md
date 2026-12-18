@@ -312,3 +312,11 @@ Two things to read with care:
 - Before the run the expectation was that the checklist would catch cases 1 to
   4 only. It caught case 5 as well, for the reason above. The expectation was
   wrong and is recorded here as such.
+
+## 18 December 2026, first amendment to the locked cases
+
+The wording of cases 1, 8 and 12 was amended so that their dates fit the real
+calendar and the planted records. Approved by Prabhu. No expected result, no
+clause and no pattern changed; the scores of the two baselines are the same
+before and after. The amendment is recorded inside `twelve-cases.json` and in
+`data/cases/README.md`. 82 of 82 tests pass.

@@ -58,14 +58,16 @@ were fixed before any method was scored:
 - Each case goes to the regular supplier for whom the planted amount is most
   ordinary, so that no case stands out by its size alone.
 
-Where the planted record differs from the wording of the locked case. The
-expected results are not affected:
+One amendment to the locked cases, made on 18 December 2026 with Prabhu's
+approval and recorded in `twelve-cases.json` under `amendments`: the dates in
+the wording of cases 1, 8 and 12 were fitted to the real calendar. No expected
+result changed.
 
-| Case | Locked wording | Planted record | Why |
+| Case | First wording | Amended wording | Why |
 | --- | --- | --- | --- |
 | 1 | The second invoice arrives nine days later | Eight days later (4 and 12 October 2018) | Nine days after a payment run never falls on a payment run |
-| 8 | Blocked on 10 March, paid on 17 March, list runs to 31 March | Blocked on 11 October, paid on 18 October 2018 | 17 March 2018 is a Saturday, and the cases sit in the last quarter |
-| 12 | The total is reached on the 24th, the invoice is due on the 26th | The invoice is due on 30 November 2018 | In the real year the total ran out on 29 November |
+| 8 | Blocked on 10 March, paid on 17 March, list runs to 31 March | Blocked on 11 October, paid on 18 October 2018, list runs to 31 December | 17 March 2018 is a Saturday, and the cases sit in the last quarter |
+| 12 | The total is reached on the 24th, the invoice is due on the 26th | The total is reached on 29 November 2018, the invoice is due on the 30th | In the real year the total ran out on 29 November |
 
 Case 10 names no amount. The planted record uses EUR 5,000.
 
