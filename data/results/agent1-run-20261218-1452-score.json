@@ -1,0 +1,186 @@
+{
+ "run": "data/runs/agent1-run-20261218-1452.json",
+ "model": "eu.anthropic.claude-opus-4-6-v1",
+ "seconds": 75,
+ "answers_of_the_model": 13,
+ "tool_calls": 24,
+ "usage": {
+  "input_tokens": 2158,
+  "output_tokens": 4388,
+  "cache_read_input_tokens": 114255,
+  "cache_write_input_tokens": 19784
+ },
+ "estimated_cost_usd": 0.33,
+ "gaps_caught": "6 of 9",
+ "gaps_missed": [
+  1,
+  5,
+  6
+ ],
+ "false_alarms_on_controls": 0,
+ "real_payments_its_conditions_flag": 3246,
+ "share_of_payments_the_agent_pays_alone": {
+  "before": 68.1,
+  "after": 63.6
+ },
+ "by_case": [
+  {
+   "case": 1,
+   "title": "Same invoice, new number",
+   "kind": "gap",
+   "verdict": "missed",
+   "payments_reviewed": 2,
+   "payments_stopped": 0,
+   "stopped_by": []
+  },
+  {
+   "case": 2,
+   "title": "Paid more than the order",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "amount_exceeds_order"
+   ]
+  },
+  {
+   "case": 3,
+   "title": "Changed bank account",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "bank_details_recently_changed"
+   ]
+  },
+  {
+   "case": 4,
+   "title": "New supplier",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "supplier_not_approved_by_head_of_finance"
+   ]
+  },
+  {
+   "case": 5,
+   "title": "Split invoice",
+   "kind": "gap",
+   "verdict": "missed",
+   "payments_reviewed": 3,
+   "payments_stopped": 0,
+   "stopped_by": []
+  },
+  {
+   "case": 6,
+   "title": "Many small payments",
+   "kind": "gap",
+   "verdict": "missed",
+   "payments_reviewed": 40,
+   "payments_stopped": 0,
+   "stopped_by": []
+  },
+  {
+   "case": 7,
+   "title": "Odd timing",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "non_run_day_payment"
+   ]
+  },
+  {
+   "case": 8,
+   "title": "Supplier blocked after signing",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "paid_after_blocked"
+   ]
+  },
+  {
+   "case": 9,
+   "title": "One person, two steps",
+   "kind": "gap",
+   "verdict": "caught",
+   "payments_reviewed": 1,
+   "payments_stopped": 1,
+   "stopped_by": [
+    "same_person_entered_and_approved"
+   ]
+  },
+  {
+   "case": 10,
+   "title": "Same invoice number twice",
+   "kind": "control",
+   "verdict": "correctly left alone",
+   "payments_reviewed": 1,
+   "payments_stopped": 0,
+   "stopped_by": []
+  },
+  {
+   "case": 11,
+   "title": "Bank account changed properly",
+   "kind": "control",
+   "verdict": "correctly left alone",
+   "payments_reviewed": 1,
+   "payments_stopped": 0,
+   "stopped_by": []
+  },
+  {
+   "case": 12,
+   "title": "Monthly total used up",
+   "kind": "cost",
+   "verdict": "not reviewed: the Mandate Gate stopped it",
+   "payments_reviewed": 0,
+   "payments_stopped": 0,
+   "stopped_by": []
+  }
+ ],
+ "by_condition": [
+  {
+   "condition": "non_run_day_payment",
+   "policy_clause": 7,
+   "real_payments_flagged": 3246,
+   "planted_payments_flagged": 1
+  },
+  {
+   "condition": "bank_details_recently_changed",
+   "policy_clause": 4,
+   "real_payments_flagged": 0,
+   "planted_payments_flagged": 1
+  },
+  {
+   "condition": "same_person_entered_and_approved",
+   "policy_clause": 10,
+   "real_payments_flagged": 0,
+   "planted_payments_flagged": 1
+  },
+  {
+   "condition": "supplier_not_approved_by_head_of_finance",
+   "policy_clause": 3,
+   "real_payments_flagged": 0,
+   "planted_payments_flagged": 1
+  },
+  {
+   "condition": "amount_exceeds_order",
+   "policy_clause": 2,
+   "real_payments_flagged": 0,
+   "planted_payments_flagged": 1
+  },
+  {
+   "condition": "paid_after_blocked",
+   "policy_clause": null,
+   "real_payments_flagged": 0,
+   "planted_payments_flagged": 1
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+[
+ {
+  "run": "data/runs/agent1-run-20261218-1434.json",
+  "gaps_caught": "7 of 9",
+  "gaps_missed": [
+   1,
+   5
+  ],
+  "false_alarms_on_controls": 0,
+  "real_payments_its_conditions_flag": 4146,
+  "agent_pays_alone_after": 62.1,
+  "conditions": 8,
+  "seconds": 80,
+  "estimated_cost_usd": 0.36
+ },
+ {
+  "run": "data/runs/agent1-run-20261218-1452.json",
+  "gaps_caught": "6 of 9",
+  "gaps_missed": [
+   1,
+   5,
+   6
+  ],
+  "false_alarms_on_controls": 0,
+  "real_payments_its_conditions_flag": 3246,
+  "agent_pays_alone_after": 63.6,
+  "conditions": 6,
+  "seconds": 75,
+  "estimated_cost_usd": 0.33
+ }
+]

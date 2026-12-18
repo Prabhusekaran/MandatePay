@@ -534,7 +534,7 @@ page gave it out; started by Prabhu with the run key)
 | Cost, estimated from the tokens | USD 0.36. My estimate before the run was USD 2 to 7, far too high: the service's cache worked, and 134,138 of the tokens read came from it |
 | Gaps caught | 7 of 9 |
 | False alarms on the two controls | 0 |
-| Real payments its conditions send to a person | 4,245 (3,246 outside Thursday and Friday, 999 in bursts) |
+| Real payments its conditions flag | 4,146 (3,246 outside Thursday and Friday, 999 in bursts, 99 of them in both) |
 | Agent pays alone | 62.1% of payments, against 68.1% under the first mandate |
 
 Against the methods without AI, on the same exam:
@@ -544,7 +544,7 @@ Against the methods without AI, on the same exam:
 | Standard checklist | 5 of 9 | 8,173 |
 | Unusual-pattern rule | 1 of 9 | 8,004 |
 | Both together | 6 of 9 | 14,564 |
-| Agent 1, first run | 7 of 9 | 4,245 |
+| Agent 1, first run | 7 of 9 | 4,146 |
 | Hand-written ceiling (never shown to the agent) | 9 of 9 | 6,902 fewer paid alone |
 
 Case by case: caught 2, 3, 4, 6, 7, 8 and 9, each by a condition that names
@@ -571,8 +571,8 @@ catches both of these, so the agent is not better on every case.
 - It is one run. The model does not answer the same way twice, so a second
   run can score differently.
 - The numbers in the record were worked out again from the agent's conditions
-  and match (`tests/agent1-first-run.test.ts`). The score is stored in
-  `data/results/agent1-first-run-score.json`.
+  and match (`tests/agent1-real-runs.test.ts`). The score is stored in
+  `data/results/agent1-run-20261218-1434-score.json`.
 
 Nothing in Agent 1's instructions or tools has been changed after seeing this
 result. Changing them now to catch cases 1 and 5 would be teaching to the
@@ -581,3 +581,42 @@ test.
 | Tests run | 133 (the 130 from before and 3 that score the stored run) |
 | --- | --- |
 | Passed | 133 of 133 |
+
+## 18 December 2026, the second real run of Agent 1, and a correction
+
+**Correction.** The entry above first gave 4,245 real payments flagged by the
+first run's conditions. That added the two costly conditions together
+(3,246 + 999) although 99 payments are flagged by both. The right number is
+4,146. It is corrected above, in the README and on the plan page.
+
+**The second run** (`data/runs/agent1-run-20261218-1452.json`, started by
+Prabhu; nothing in the agent's instructions or tools was changed)
+
+| | First run | Second run |
+| --- | --- | --- |
+| Gaps caught | 7 of 9 | 6 of 9 |
+| Gaps missed | 1 and 5 | 1, 5 and 6 |
+| False alarms on the two controls | 0 | 0 |
+| Conditions in its mandate | 8 | 6 |
+| Real payments its conditions flag | 4,146 | 3,246 |
+| Agent pays alone | 62.1% | 63.6% |
+| Time | 80 seconds | 75 seconds |
+| Cost, estimated | USD 0.36 | USD 0.33 |
+
+What the two runs have in common: both caught cases 2, 3, 4, 7, 8 and 9,
+each by a condition that rests on the right policy clause or says the policy
+is silent. Both missed 1 and 5. Neither raised a false alarm.
+
+Where they differ: case 6, the burst of forty payments. In the second run the
+agent tried three burst checks (4,057, 2,357 and 1,478 payments flagged),
+judged each too costly for a person to handle and left bursts out. It said so
+in its report, under what it could not cover. In the first run it found a
+cheaper rule ("at least ten payments") and kept it.
+
+So the result is not stable from run to run: 6 or 7 of 9. With 6 of 9 the
+agent only equals the two methods without AI taken together, though at 3,246
+flagged payments against their 14,564.
+
+| Tests run | 138 (130 from before and 8 that score the two stored runs) |
+| --- | --- |
+| Passed | 138 of 138 |
