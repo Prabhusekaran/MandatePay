@@ -432,3 +432,64 @@ What the tests establish:
 One platform limit found for the next piece: a single request to the app may
 run for 60 seconds at most. A whole agent run takes minutes, so it has to run
 step by step, with the page asking for one step at a time.
+
+## 18 December 2026, the live run: Bedrock connection, steps and the private run page (step 5, third piece, still no AI call)
+
+Approved by Prabhu the same day: a private run page on the test link, a run
+key that only he holds, Claude Opus 4.6 through Amazon Bedrock, and no AI call
+until he presses Start himself.
+
+**Built**
+
+- The run now goes one step at a time: one answer of the AI model, then the
+  tools it asked for. The run page carries the run from step to step, so no
+  step comes near the platform's 60 seconds.
+- The connection to Claude Opus 4.6 on Amazon Bedrock (Converse API). The
+  longest answer per step is always set (2,000 tokens). There is no key: the
+  app uses the permission of its own Bedrock connection.
+- A route that takes one step per request. It refuses everything without the
+  run key. With no run key set on the server it refuses every run, whatever is
+  sent.
+- The private run page at `/run`: a free setup check, the key field, Start,
+  Stop, everything the agent says and does, a cost estimate, and a download of
+  the run's record.
+- In `propose_mandate` the agent can name a check it already tried instead of
+  writing it out again. This keeps answers short.
+
+| What | Result |
+| --- | --- |
+| Tests run | 130 (the 103 from before and 27 new ones) |
+| Passed on the first run | 130 of 130 |
+| Type check, lint, build | Clean after two type slips in the new test files were fixed |
+
+What the new tests establish, all without calling a model:
+
+- A run carried step by step through the page ends exactly like a run made in
+  one go.
+- A step does not change the run it was given. If the model fails, the run
+  stays where it was and the same step can be tried again.
+- An answer that hits the length limit runs nothing, and the model is told.
+- The request to Bedrock has the right shape: the seven tools, alternating
+  messages, tool results matched to tool calls, one cache point after the
+  newest message.
+- No run key on the server: every run refused. Missing or wrong key: refused.
+  The setup check gives away no secret. The scripted stand-in is never used on
+  AWS.
+- A whole run walked through the route with the stand-in ends with a report,
+  and its record says nothing about which payments were planted.
+
+Checked by hand on the built app, run locally with the stand-in: the page
+loads and is marked "do not index"; a call with no key and one with a wrong
+key are refused; a whole run goes through in five steps. The packaging step
+for Amplify was run locally: exactly four data files travel with the app (the
+policy, the first mandate, the year of payments, the planted records). The
+twelve cases and their expected results are not deployed.
+
+**Not tested, because it cannot be tested without spending credits**
+
+- The real call to Bedrock. The request shape follows the AWS toolkit's
+  reference, but no request has been sent.
+- Whether Bedrock accepts a cache point after a tool result. If it refuses,
+  the app sends the step again without one and writes a note into the record.
+- How long a real step takes, and what a run costs. The first run measures
+  both.

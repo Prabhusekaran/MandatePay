@@ -25,6 +25,10 @@ export type Report = {
   could_not_test: string[];
 };
 
+/** What the tools remember within one run. It travels with the run from step to step. */
+export type ToolState = { proposal: Proposal | null; report: Report | null; tried: Record<string, Check> };
+export const emptyToolState = (): ToolState => ({ proposal: null, report: null, tried: {} });
+
 export type ToolContext = {
   policy: string;
   mandate: CandidateMandate;
@@ -76,7 +80,11 @@ export const TOOL_SPECS: ToolSpec[] = [
         agent_pays_alone_up_to: { type: "number", description: "EUR per payment. Leave out to keep the first mandate's value" },
         person_signs_up_to: { type: "number", description: "EUR per payment. Leave out to keep the first mandate's value" },
         monthly_total: { type: "number", description: "EUR a month for the agent's own payments. Leave out to keep the first mandate's value" },
-        conditions: { type: "array", items: CHECK_SCHEMA, description: "At most 12 conditions" },
+        conditions: {
+          type: "array",
+          items: { anyOf: [{ type: "string", description: "The name of a check you already tried with try_check" }, CHECK_SCHEMA] },
+          description: "At most 12 conditions. Give the name of a check you already tried, or write a check out in full",
+        },
       },
       required: ["conditions"],
     },
@@ -115,18 +123,46 @@ Group: {"same": ["<fact>", ...], "within_days": 30, "count_at_least": 2, "sum_am
   Give at least one of count_at_least, sum_amount_above, different_values_of with different_values_at_least.
 Amounts are in EUR. Dates are YYYY-MM-DD. Weekdays are English names.`;
 
-/** The tools, bound to one company's policy, mandate and year of payments. */
-export function createTools(context: ToolContext) {
-  const eligible = eligiblePayments(context.history, context.ledger, context.mandate);
-  const eligibleCents = eligible.reduce((sum, p) => sum + parseAmount(p.amount), 0);
-  const before = replayWithConditions(context.history, context.ledger, context.mandate, []);
+// The year under the first mandate is worked out once per company and kept: every step of a run needs it.
+const groundwork = new WeakMap<ToolContext, { eligible: LedgerPayment[]; eligibleCents: number; before: TradeOff }>();
+function groundworkFor(context: ToolContext) {
+  let known = groundwork.get(context);
+  if (!known) {
+    const eligible = eligiblePayments(context.history, context.ledger, context.mandate);
+    known = {
+      eligible,
+      eligibleCents: eligible.reduce((sum, p) => sum + parseAmount(p.amount), 0),
+      before: replayWithConditions(context.history, context.ledger, context.mandate, []),
+    };
+    groundwork.set(context, known);
+  }
+  return known;
+}
+
+const MAX_TRIED = 60;
+
+/**
+ * The tools, bound to one company's policy, mandate and year of payments.
+ * `restore` is what an earlier step of the same run left behind.
+ */
+export function createTools(context: ToolContext, restore: ToolState = emptyToolState()) {
+  const { eligible, eligibleCents, before } = groundworkFor(context);
   const first = {
     alone: parseAmount(context.mandate.approval_threshold),
     person: parseAmount(context.mandate.per_payment_limit),
     monthly: parseAmount(context.mandate.monthly_total),
   };
-  let proposal: Proposal | null = null;
-  let report: Report | null = null;
+  let proposal: Proposal | null = restore.proposal;
+  let report: Report | null = restore.report;
+  // Checks are data. What comes back from an earlier step is read again by the same strict reader.
+  const tried: Record<string, Check> = {};
+  for (const [name, check] of Object.entries(restore.tried ?? {}).slice(0, MAX_TRIED)) {
+    try {
+      tried[name] = parseCheck(check);
+    } catch {
+      // A check that no longer reads is dropped.
+    }
+  }
 
   const handlers: Record<string, (input: Record<string, unknown>) => string> = {
     read_policy: () => text(context.policy),
@@ -164,6 +200,7 @@ export function createTools(context: ToolContext) {
       } catch (e) {
         return text((e as Error).message);
       }
+      if (check.name in tried || Object.keys(tried).length < MAX_TRIED) tried[check.name] = check;
       const ids = new Set(runCheck(eligible, check));
       const flagged = eligible.filter((p) => ids.has(p.payment_id));
       const cents = flagged.reduce((sum, p) => sum + parseAmount(p.amount), 0);
@@ -194,7 +231,12 @@ export function createTools(context: ToolContext) {
       if (!Array.isArray(input.conditions) || input.conditions.length > 12) return text("conditions must be a list of at most 12 checks.");
       let conditions: Check[];
       try {
-        conditions = input.conditions.map(parseCheck);
+        conditions = input.conditions.map((c) => {
+          if (typeof c !== "string") return parseCheck(c);
+          const known = tried[c];
+          if (known === undefined) throw new Error(`No check called "${c}" has been tried. Try it first with try_check, or write it out in full.`);
+          return known;
+        });
       } catch (e) {
         return text((e as Error).message);
       }
@@ -247,6 +289,8 @@ export function createTools(context: ToolContext) {
     },
     proposal: () => proposal,
     report: () => report,
+    /** What the next step of the same run needs to carry on. */
+    state: (): ToolState => ({ proposal, report, tried: { ...tried } }),
     eligible: (): LedgerPayment[] => eligible,
   };
 }

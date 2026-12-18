@@ -77,7 +77,7 @@ involved. It does not show that a mandate is safe.
 | 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
 | 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | Done (18 Dec). On the twelve cases the standard checklist catches 5 of the 9 gaps and the unusual-pattern rule 1; three gaps are missed by both |
-| 5 | Twelve failure cases and Agent 1, which tests the mandate | The cases and the policy are locked (18 Dec). Agent 1 is built up to the AI model: the ledger it sees, the check language, the trade-off replay, its seven tools, its working loop and its scoring. No AI model has been called yet |
+| 5 | Twelve failure cases and Agent 1, which tests the mandate | The cases and the policy are locked (18 Dec). Agent 1 is built up to the AI model: the ledger it sees, the check language, the trade-off replay, its seven tools, its working loop, its scoring, the connection to Claude Opus 4.6 on Amazon Bedrock and a private, key-protected run page. No AI model has been called yet |
 | 5b | Agent 2, which pays inside the mandate | Not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
@@ -90,6 +90,23 @@ for Amplify are in `amplify.jsonc`.
 
 To run it on your own computer: `npm install`, then `npm run dev`, then open
 http://localhost:3000.
+
+### Agent 1's live run
+
+Agent 1 runs on Claude Opus 4.6 through Amazon Bedrock, with the permission of
+the app's own Bedrock connection. There is no AI key in the app.
+
+- `/run` is a private page that starts one real run. A run needs the run key,
+  which is stored as a secret on the server. With no key set, every run is
+  refused. The setup check on the page is free and calls no AI.
+- A run goes one step at a time: one answer of the model, then the tools it
+  asked for. The page carries the run between steps and offers its record as
+  a download.
+- The agent has seven tools and can only read, try checks and propose. Nothing
+  it writes is run as code. It is never given the twelve cases, and they are
+  not deployed with the app.
+- Limits per run: 40 tool calls, 45 answers of the model, 2,000 tokens per
+  answer.
 
 ## The Mandate Gate
 

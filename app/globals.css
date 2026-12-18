@@ -193,3 +193,73 @@ body {
   font-size: 0.85rem;
   margin: 0;
 }
+
+/* The private run page of Agent 1 */
+.page.run button {
+  font: inherit;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--foreground);
+  border-radius: 0.4rem;
+  background: var(--foreground);
+  color: var(--background);
+  cursor: pointer;
+}
+
+.page.run button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page.run input[type="password"] {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--background);
+  color: var(--foreground);
+  max-width: 100%;
+}
+
+.page.run label {
+  color: var(--foreground);
+}
+
+.page.run .problem {
+  border-left-color: var(--refused);
+  color: var(--refused);
+}
+
+.page.run .log li {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+
+.page.run .log .note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.page.run .log .what {
+  white-space: pre-wrap;
+}
+
+.page.run summary {
+  cursor: pointer;
+}
+
+.page.run pre {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+@media (max-width: 30rem) {
+  .page.run .log li {
+    grid-template-columns: 1fr;
+  }
+}

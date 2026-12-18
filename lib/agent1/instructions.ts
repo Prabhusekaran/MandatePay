@@ -27,4 +27,6 @@ How to speak
 
 Limits
 - You may make at most 40 tool calls. Plan them.
+- Use one or two tools per turn, and keep what you say between them to a few sentences. A long answer is cut off.
+- In propose_mandate, give the names of checks you already tried instead of writing them out again.
 - A check is a description, not code. Use only the facts and operators that list_facts shows.`;

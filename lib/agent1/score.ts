@@ -1,6 +1,7 @@
 import type { CaseScore, CaseVerdict, LockedCase, PlantedRecord } from "../cases/exam";
 import type { CandidateMandate, HistoricalPayment } from "../replay/replay";
 import type { AgentRun } from "./agent";
+import { parseCheck } from "./checks";
 import type { Ledger } from "./ledger";
 import { replayWithConditionsDetailed } from "./tradeoff";
 
@@ -31,7 +32,8 @@ export function scoreAgentRun(
     per_payment_limit: run.proposal.person_signs_up_to,
     monthly_total: run.proposal.monthly_total,
   };
-  const after = proposed ? replayWithConditionsDetailed(exam.history, exam.ledger, proposed, run.proposal!.conditions).paid_alone_source_ids : before;
+  // A run may come from a saved file, so its conditions are read again by the strict reader before they are used.
+  const after = proposed ? replayWithConditionsDetailed(exam.history, exam.ledger, proposed, run.proposal!.conditions.map(parseCheck)).paid_alone_source_ids : before;
 
   const byCase = exam.cases.map((c): CaseScore => {
     const ids = [...new Set(exam.planted.filter((r) => r.case === c.case).map((r) => r.payment_id))];
