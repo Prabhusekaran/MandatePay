@@ -320,3 +320,64 @@ calendar and the planted records. Approved by Prabhu. No expected result, no
 clause and no pattern changed; the scores of the two baselines are the same
 before and after. The amendment is recorded inside `twelve-cases.json` and in
 `data/cases/README.md`. 82 of 82 tests pass.
+
+## 18 December 2026, Agent 1's tools (step 5, first piece, no AI yet)
+
+The working branch was renamed from `amplify-setup` to `sandbox` at Prabhu's
+request. Then the first piece of Agent 1 was built: what it may look at and
+what it may do. No AI model is called anywhere yet.
+
+- **The ledger the agent sees** (`lib/agent1/ledger.ts`). Every payment, real
+  or planted, carries the same 21 facts, and nothing says which payments are
+  planted: numbers are neutral and there is no label. Facts the log does not
+  have (invoice number, who entered and approved, bank changes, supplier
+  approval) are filled with ordinary values by fixed rules. The field guide
+  says for each fact whether it comes from the log.
+- **The check language** (`lib/agent1/checks.ts`). The agent writes a check as
+  a small description: conditions on a payment's facts, and optionally a
+  condition on a group of payments. It is data, not code. Nothing the agent
+  writes is run as a program, and anything outside the language is refused.
+- **The trade-off replay** (`lib/agent1/tradeoff.ts`). A check can be turned
+  into a condition of the mandate: a payment it catches goes to a person. The
+  replay then shows the two numbers side by side.
+
+| What | Result |
+| --- | --- |
+| Tests run | 92 (the 82 from before, 10 for the tools) |
+| Passed on the first run | 91 of 92 |
+| Passed after the fix | 92 of 92 |
+
+The one failure was in the new test: it demanded that each hand-written check
+catch only its own case. The check for case 1 (same order and amount,
+different invoice number) also catches case 5, the split delivery, which is a
+fair catch. The test now demands that each check catches its own case and no
+control.
+
+**Can the tools reach all nine gaps?** Yes. Nine checks written by hand, as a
+careful analyst could after reading the policy, catch 9 of 9 gaps with no
+false alarm on the controls. The agent is never shown these checks. This is
+the ceiling, not the agent's score.
+
+**What those nine checks cost**, on the 43,638 payments the first mandate
+would let the agent pay alone:
+
+| Check | Real payments it sends to a person |
+| --- | --- |
+| Burst of payments to one supplier (20 or more in two days) | 17,191 |
+| Outside the payment runs (not Thursday or Friday) | 3,246 |
+| Same order and amount, different invoice number | 2,177 |
+| The other six | 0 |
+
+With all nine as conditions, the agent would pay 37% of payments alone, down
+from 68%. So catching everything with crude checks costs almost half of the
+automation. That is the over-tightening problem, measured. The agent's task
+is to catch the gaps at a lower cost than this.
+
+Two limits, stated plainly:
+
+- Six of the nine checks cost nothing on real payments only because they rest
+  on facts the log does not have. Their real cost cannot be measured on this
+  data.
+- The language can count payments in a time window but cannot compare the
+  count with a supplier's usual rate. That is why the burst check is so
+  costly: large suppliers always have many payments in two days.

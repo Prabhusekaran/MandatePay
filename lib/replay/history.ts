@@ -26,3 +26,20 @@ export function parsePaymentsCsv(text: string): HistoricalPayment[] {
     };
   });
 }
+
+/** A payment from the history file with the two extra columns the file carries. */
+export type RealPayment = HistoricalPayment & { paid_at: string; purchase_document: string };
+
+/** Like parsePaymentsCsv, and also reads the minute of the clearing and the purchase order number. */
+export function parsePaymentsCsvFull(text: string): RealPayment[] {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const header = lines[0].split(",");
+  const paidAt = header.indexOf("paid_at");
+  const order = header.indexOf("purchase_document");
+  if (paidAt < 0 || order < 0) throw new Error("Payment history is missing paid_at or purchase_document");
+  const base = parsePaymentsCsv(text);
+  return base.map((p, n) => {
+    const cells = lines[n + 1].split(",");
+    return { ...p, paid_at: cells[paidAt], purchase_document: cells[order] };
+  });
+}

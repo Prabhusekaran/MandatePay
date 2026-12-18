@@ -77,7 +77,8 @@ involved. It does not show that a mandate is safe.
 | 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
 | 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | Done (18 Dec). On the twelve cases the standard checklist catches 5 of the 9 gaps and the unusual-pattern rule 1; three gaps are missed by both |
-| 5 | Twelve failure cases and the stress-test agent | The cases and the policy are locked (18 Dec). The agent is not started |
+| 5 | Twelve failure cases and Agent 1, which tests the mandate | The cases and the policy are locked (18 Dec). Agent 1's tools are built, with no AI yet: the ledger it sees, the check language and the trade-off replay |
+| 5b | Agent 2, which pays inside the mandate | Not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
 | 8 | Video, article, submission | Not started |
