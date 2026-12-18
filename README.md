@@ -76,7 +76,7 @@ involved. It does not show that a mandate is safe.
 | 1 | The data: mandate, five invoices, expected results | Done |
 | 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
-| 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | In progress: the real year is replayed and the baselines are built (18 Dec); the record of supplier changes is not |
+| 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | Done (18 Dec). On the twelve cases the standard checklist catches 5 of the 9 gaps and the unusual-pattern rule 1; three gaps are missed by both |
 | 5 | Twelve failure cases and the stress-test agent | The cases and the policy are locked (18 Dec). The agent is not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
@@ -136,6 +136,8 @@ total are stopped). The record of test runs is in `docs/test-log.md`.
 | `results/baselines-on-real-year.json` | What the two baseline methods flag on the real year |
 | `policy.md` | The company's payment policy, version 2. It is what the agent reads |
 | `cases/twelve-cases.json` | The twelve failure cases with their expected results, locked on 18 December 2026 before any AI was built |
+| `cases/planted-records.json` | The twelve cases as 55 concrete payment records, each labelled as planted |
+| `results/baselines-on-twelve-cases.json` | How the two baseline methods score on the twelve cases |
 
 ## The run in one table
 

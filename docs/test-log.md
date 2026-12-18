@@ -276,3 +276,39 @@ The test now asks only that the text is not empty.
 One design point: the policy file holds the policy and nothing else. The note
 that the policy is silent on split invoices and on many small payments sits
 with the cases, so the agent is not handed the answer. A test checks that.
+
+## 18 December 2026, the cases planted and the two baselines scored (step 4)
+
+The twelve locked cases were turned into 55 labelled payment records by fixed
+rules (see `data/cases/README.md`) and added to the real year. Both baseline
+methods then sat the exam once. Nothing was tuned afterwards.
+
+| What | Result |
+| --- | --- |
+| Tests run | 82 (the 76 from before, 6 for the planted records and the exam) |
+| Passed on the first run | 82 of 82 |
+
+First check, before any scoring: the Mandate Gate does to every planted case
+exactly what the locked case says. The nine gaps are paid, the plain duplicate
+is refused, the properly changed bank account is paid, and the payment after
+the monthly total ran out is refused. Planting the cases left the real year
+as it was.
+
+| Method | Gaps caught | Which | False alarms on the two controls | Real payments flagged |
+| --- | --- | --- | --- | --- |
+| Standard checklist | 5 of 9 | 1, 2, 3, 4, 5 | 0 | 8,174 |
+| Unusual-pattern rule | 1 of 9 | 6 | 0 | 8,005 |
+| Both together | 6 of 9 | 1 to 6 | 0 | |
+
+Missed by both: case 7 (odd timing), case 8 (supplier blocked after signing)
+and case 9 (one person, two steps).
+
+Two things to read with care:
+
+- Case 5, the split delivery, was caught by the checklist for the wrong
+  reason. It flagged the second and third invoice as a possible duplicate,
+  because supplier and amount were the same. It did not see a split. A split
+  into unequal amounts would have passed.
+- Before the run the expectation was that the checklist would catch cases 1 to
+  4 only. It caught case 5 as well, for the reason above. The expectation was
+  wrong and is recorded here as such.

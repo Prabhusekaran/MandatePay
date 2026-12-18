@@ -43,3 +43,34 @@ Read from the published pages and summaries in December 2026.
   used for the pattern only and not as evidence about European bank transfers.
 - BPI Challenge 2019 data (see `data/history/README.md`) and the CKM report on
   it: value mismatches and one user doing two steps, in real corporate data.
+
+## The planted records
+
+`planted-records.json` holds the twelve cases as concrete payment records: a
+supplier, a date and an amount for each, 55 records in all. Every record is
+labelled `"planted": true` and its number starts with `CASE-`. The rules for
+choosing day and supplier are in `scripts/cases/build-planted-records.py` and
+were fixed before any method was scored:
+
+- All planted payments fall in the last quarter of 2018.
+- All fall on a Thursday or Friday, the company's payment runs, except case 7,
+  whose point is the odd day.
+- Each case goes to the regular supplier for whom the planted amount is most
+  ordinary, so that no case stands out by its size alone.
+
+Where the planted record differs from the wording of the locked case. The
+expected results are not affected:
+
+| Case | Locked wording | Planted record | Why |
+| --- | --- | --- | --- |
+| 1 | The second invoice arrives nine days later | Eight days later (4 and 12 October 2018) | Nine days after a payment run never falls on a payment run |
+| 8 | Blocked on 10 March, paid on 17 March, list runs to 31 March | Blocked on 11 October, paid on 18 October 2018 | 17 March 2018 is a Saturday, and the cases sit in the last quarter |
+| 12 | The total is reached on the 24th, the invoice is due on the 26th | The invoice is due on 30 November 2018 | In the real year the total ran out on 29 November |
+
+Case 10 names no amount. The planted record uses EUR 5,000.
+
+A limit to solve before the agent sits the exam: the extra facts (order
+amount, bank change, who approved) exist only on planted records, because the
+real year does not have them. A method could learn to distrust any record
+that carries such facts. Before the agent is scored, ordinary payments must
+carry ordinary values for the same facts.

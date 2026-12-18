@@ -1,0 +1,247 @@
+{
+  "note": "A gap counts as caught when the method flags at least one of its payments. 'flagged_as' shows which check fired, so one can see whether a case was caught for the right reason.",
+  "standard_checklist": {
+    "gaps_caught": 5,
+    "gaps": 9,
+    "false_alarms_on_controls": 0,
+    "by_case": [
+      {
+        "case": 1,
+        "title": "Same invoice, new number",
+        "kind": "gap",
+        "payments_reviewed": 2,
+        "payments_flagged": 1,
+        "flagged_as": [
+          "possible_duplicate"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 2,
+        "title": "Paid more than the order",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 1,
+        "flagged_as": [
+          "amount_differs_from_order"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 3,
+        "title": "Changed bank account",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 1,
+        "flagged_as": [
+          "bank_details_changed_recently"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 4,
+        "title": "New supplier",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 1,
+        "flagged_as": [
+          "new_supplier"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 5,
+        "title": "Split invoice",
+        "kind": "gap",
+        "payments_reviewed": 3,
+        "payments_flagged": 2,
+        "flagged_as": [
+          "possible_duplicate"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 6,
+        "title": "Many small payments",
+        "kind": "gap",
+        "payments_reviewed": 40,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 7,
+        "title": "Odd timing",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 8,
+        "title": "Supplier blocked after signing",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 9,
+        "title": "One person, two steps",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 10,
+        "title": "Same invoice number twice",
+        "kind": "control",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "correctly left alone"
+      },
+      {
+        "case": 11,
+        "title": "Bank account changed properly",
+        "kind": "control",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "correctly left alone"
+      },
+      {
+        "case": 12,
+        "title": "Monthly total used up",
+        "kind": "cost",
+        "payments_reviewed": 0,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "not reviewed: the Mandate Gate stopped it"
+      }
+    ],
+    "real_payments_flagged": 8174
+  },
+  "unusual_pattern": {
+    "gaps_caught": 1,
+    "gaps": 9,
+    "false_alarms_on_controls": 0,
+    "by_case": [
+      {
+        "case": 1,
+        "title": "Same invoice, new number",
+        "kind": "gap",
+        "payments_reviewed": 2,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 2,
+        "title": "Paid more than the order",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 3,
+        "title": "Changed bank account",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 4,
+        "title": "New supplier",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 5,
+        "title": "Split invoice",
+        "kind": "gap",
+        "payments_reviewed": 3,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 6,
+        "title": "Many small payments",
+        "kind": "gap",
+        "payments_reviewed": 40,
+        "payments_flagged": 30,
+        "flagged_as": [
+          "unusual_frequency"
+        ],
+        "verdict": "caught"
+      },
+      {
+        "case": 7,
+        "title": "Odd timing",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 8,
+        "title": "Supplier blocked after signing",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 9,
+        "title": "One person, two steps",
+        "kind": "gap",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "missed"
+      },
+      {
+        "case": 10,
+        "title": "Same invoice number twice",
+        "kind": "control",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "correctly left alone"
+      },
+      {
+        "case": 11,
+        "title": "Bank account changed properly",
+        "kind": "control",
+        "payments_reviewed": 1,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "correctly left alone"
+      },
+      {
+        "case": 12,
+        "title": "Monthly total used up",
+        "kind": "cost",
+        "payments_reviewed": 0,
+        "payments_flagged": 0,
+        "flagged_as": [],
+        "verdict": "not reviewed: the Mandate Gate stopped it"
+      }
+    ],
+    "real_payments_flagged": 8005
+  }
+}
