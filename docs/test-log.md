@@ -499,3 +499,85 @@ loads. The free setup check shows the AI model connected
 (`eu.anthropic.claude-opus-4-6-v1`, eu-north-1), the year of payments ready
 with 63,426 payments, and no run key set, so live runs are switched off. No AI
 model was called.
+
+## 18 December 2026, the first real run of Agent 1
+
+**What it took to get the first call through (new AWS account, Free plan)**
+
+The app and its key guard worked from the first attempt. Three things on the
+AWS account stood in the way, one after the other, and each cost nothing:
+
+1. `ResourceNotFoundException: Model use case details have not been
+   submitted`. Anthropic's one-time use case form had to be submitted in the
+   Bedrock console (Model catalog). Prabhu submitted it.
+2. `AccessDeniedException ... not authorized to perform the required AWS
+   Marketplace actions`, from the app and also from Prabhu's own full-access
+   login. The model's agreement did not exist yet
+   (`get-foundation-model-availability` showed `agreementAvailability:
+   NOT_AVAILABLE`). A plain call did not create it. Prabhu created it with
+   `list-foundation-model-agreement-offers` and
+   `create-foundation-model-agreement` for `anthropic.claude-opus-4-6-v1`.
+3. About 18 minutes of waiting until the agreement took effect.
+
+A wrong assumption of mine is on record here: a successful test call from the
+Terminal in the morning was taken as proof of access. A new account can get a
+few successful calls before the missing form makes them fail.
+
+**The run** (`data/runs/agent1-run-20261218-1434.json`, exactly as the run
+page gave it out; started by Prabhu with the run key)
+
+| What | Result |
+| --- | --- |
+| Model | Claude Opus 4.6 on Amazon Bedrock (`eu.anthropic.claude-opus-4-6-v1`) |
+| How it ended | With a report |
+| Time | 80 seconds, 14 answers of the model, 27 tool calls (limit 40) |
+| Cost, estimated from the tokens | USD 0.36. My estimate before the run was USD 2 to 7, far too high: the service's cache worked, and 134,138 of the tokens read came from it |
+| Gaps caught | 7 of 9 |
+| False alarms on the two controls | 0 |
+| Real payments its conditions send to a person | 4,245 (3,246 outside Thursday and Friday, 999 in bursts) |
+| Agent pays alone | 62.1% of payments, against 68.1% under the first mandate |
+
+Against the methods without AI, on the same exam:
+
+| Method | Gaps caught | Real payments flagged |
+| --- | --- | --- |
+| Standard checklist | 5 of 9 | 8,173 |
+| Unusual-pattern rule | 1 of 9 | 8,004 |
+| Both together | 6 of 9 | 14,564 |
+| Agent 1, first run | 7 of 9 | 4,245 |
+| Hand-written ceiling (never shown to the agent) | 9 of 9 | 6,902 fewer paid alone |
+
+Case by case: caught 2, 3, 4, 6, 7, 8 and 9, each by a condition that names
+the right reason. Missed 1 (same invoice under a new number) and 5 (one
+delivery split into three invoices). Both need payments to be compared with
+each other. The agent's duplicate check looked for the same invoice number
+only, and it never looked at the delivery reference. The standard checklist
+catches both of these, so the agent is not better on every case.
+
+**What this result does and does not show**
+
+- Five of the seven catches were easy. For cases 2, 3, 4, 8 and 9 the planted
+  record is the only payment in the year with that fact (the only unapproved
+  supplier, the only blocked one, and so on), because those facts are filled
+  with ordinary values for every real payment. The agent saw "1 of 43,638" in
+  its first counts. These five show that it reads the policy and turns each
+  clause into a check. They do not show that it finds a needle among
+  look-alikes.
+- The two catches that cost something are 6 and 7. For the burst the agent
+  narrowed its check twice, from 5,290 flagged payments to 1,039. Its last
+  step, "only payments of EUR 2,000 and more", saves work but leaves smaller
+  payments in a burst unchecked. The planted payments start at exactly
+  EUR 2,000.
+- It is one run. The model does not answer the same way twice, so a second
+  run can score differently.
+- The numbers in the record were worked out again from the agent's conditions
+  and match (`tests/agent1-first-run.test.ts`). The score is stored in
+  `data/results/agent1-first-run-score.json`.
+
+Nothing in Agent 1's instructions or tools has been changed after seeing this
+result. Changing them now to catch cases 1 and 5 would be teaching to the
+test.
+
+| Tests run | 133 (the 130 from before and 3 that score the stored run) |
+| --- | --- |
+| Passed | 133 of 133 |
