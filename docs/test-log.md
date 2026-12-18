@@ -207,3 +207,50 @@ of each payment. In one item cleared four times, all four clearings carry the
 full item value. Adding the recorded values would give EUR 2.49 billion;
 sharing each item's value across its clearings gives EUR 0.74 billion. The
 second is used. The counts do not depend on this; the totals do.
+
+## 18 December 2026, the two baseline methods (step 4)
+
+Two simple methods with no AI were built, so that the stress-test agent has
+something to be compared against. Their rules were fixed before the first run
+on the real year and were not changed after seeing the result.
+
+- **The standard checklist.** Four fixed checks an ordinary accounts-payable
+  system already does: same supplier and same amount within 30 days; invoice
+  differs from the order; bank details changed in the last 10 days; supplier
+  younger than 30 days.
+- **The unusual-pattern rule.** Flags a payment above three times the
+  supplier's usual amount, or a burst of five or more payments in two days
+  that is above three times the supplier's usual number per payment day. A
+  supplier is judged only after five earlier payments.
+
+| What | Result |
+| --- | --- |
+| Tests run | 71 (the 58 from before, 10 on made-up payments, 3 on the real year) |
+| Passed on the first run | 71 of 71 |
+
+Both methods were run once on the 43,152 payments the first mandate lets the
+agent pay alone:
+
+| Method | Payments flagged | Share of payments | Share of value |
+| --- | --- | --- | --- |
+| Standard checklist | 8,173 | 18.9% | 16.7% |
+| Unusual-pattern rule | 8,004 | 18.5% | 24.5% |
+| Either of the two | 14,564 | 33.8% | 39.1% |
+
+How to read this: every flag falls on a payment that was really made, and
+nothing in the real year is known to be wrong. So these are payments each
+method would send to a person without a known cause. That is the cost side of
+a simple method.
+
+Two things found while checking the result:
+
+- On the real year the checklist can use only its duplicate check. The log has
+  no order amount per payment, no bank changes and no supplier dates. The
+  other three checks come into play with the planted cases.
+- Most duplicate flags are not caused by how the payment list was built. About
+  six in ten are a second payment of the same amount to the same supplier on
+  the same day, from a different purchase order. Only 17% involve an item that
+  was paid in several parts, against 14% of all reviewed payments.
+
+Not yet measured: how many of the twelve failure cases each method catches.
+That needs the cases locked in the repository.

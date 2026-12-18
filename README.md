@@ -54,6 +54,12 @@ What to keep in mind when reading these figures:
 - A replay shows what would have run with no person involved. It does not show
   that a mandate is safe.
 
+Two simple methods with no AI sit beside the agent as a comparison: a standard
+checklist and an unusual-pattern rule (`lib/baselines/`). Run on the payments
+the agent would pay alone, the checklist flags 18.9% of them and the pattern
+rule 18.5%, although nothing in the real year is known to be wrong. The result
+is in `data/results/baselines-on-real-year.json`.
+
 How the payment list was built, and how to rebuild it:
 [`data/history/README.md`](data/history/README.md). The full result is in
 `data/results/first-mandate-replay.json`; `npm test` replays the year again
@@ -70,7 +76,7 @@ involved. It does not show that a mandate is safe.
 | 1 | The data: mandate, five invoices, expected results | Done |
 | 2 | Mandate Gate and demo ledger (no AI) | Done |
 | 3 | Approval and revocation | Done |
-| 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | In progress: the real year is replayed (18 Dec), the baselines are not built |
+| 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | In progress: the real year is replayed and the baselines are built (18 Dec); the record of supplier changes is not |
 | 5 | Twelve failure cases and the stress-test agent | Not started |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
@@ -127,6 +133,7 @@ total are stopped). The record of test runs is in `docs/test-log.md`.
 | `history/bpi2019-payments.csv` | The real year: 63,371 payments built from the BPI Challenge 2019 log |
 | `first-mandate.json` | The first mandate that is tested on the real year |
 | `results/first-mandate-replay.json` | The result of replaying the real year with the first mandate, in total and by month |
+| `results/baselines-on-real-year.json` | What the two baseline methods flag on the real year |
 
 ## The run in one table
 
