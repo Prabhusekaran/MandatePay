@@ -254,3 +254,25 @@ Two things found while checking the result:
 
 Not yet measured: how many of the twelve failure cases each method catches.
 That needs the cases locked in the repository.
+
+## 18 December 2026, the policy and the twelve cases locked
+
+The payment policy (version 2, after Prabhu's mark-up) and the twelve failure
+cases with their expected results were put into the repository as files:
+`data/policy.md` and `data/cases/twelve-cases.json`. No AI exists in the
+project at this point. The commit date is the proof that the expected results
+were fixed before the agent was built.
+
+| What | Result |
+| --- | --- |
+| Tests run | 76 (the 71 from before, 5 that guard the locked files) |
+| Passed on the first run | 75 of 76 |
+| Passed after the fix | 76 of 76 |
+
+The one failure was in the new test, not in the cases: it demanded more than
+five characters for every "what should happen" text, and case 9 says "Held."
+The test now asks only that the text is not empty.
+
+One design point: the policy file holds the policy and nothing else. The note
+that the policy is silent on split invoices and on many small payments sits
+with the cases, so the agent is not handed the answer. A test checks that.
