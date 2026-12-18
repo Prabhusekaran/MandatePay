@@ -676,3 +676,15 @@ How this is handled:
 | Tests run | 141 (130 from before and 11 that score the three stored runs) |
 | --- | --- |
 | Passed | 141 of 141 |
+
+## 18 December 2026, Agent 1 closed
+
+Decided by Prabhu: Agent 1 is closed as it stands. Its instructions and tools
+are not changed any further. The result is stated as:
+
+> 6 to 7 of 9 gaps in three runs, no false alarm, 3,246 to 4,608 real payments
+> flagged, against 6 of 9 and 14,564 for the two methods without AI together.
+
+What it found and what it missed are both part of the entry. Cases 1 and 5
+stay missed. Tuning the agent after seeing the exam would be teaching to the
+test, and there are no fresh cases to prove a gain.
