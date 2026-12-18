@@ -493,3 +493,9 @@ twelve cases and their expected results are not deployed.
   the app sends the step again without one and writes a note into the record.
 - How long a real step takes, and what a run costs. The first run measures
   both.
+
+Checked on the test link after the push (18 December, cloud browser): `/run`
+loads. The free setup check shows the AI model connected
+(`eu.anthropic.claude-opus-4-6-v1`, eu-north-1), the year of payments ready
+with 63,426 payments, and no run key set, so live runs are switched off. No AI
+model was called.
