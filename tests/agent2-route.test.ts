@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { POST } from "../app/api/agent2/step/route";
+import type { Agent2RunState } from "../lib/agent2/agent";
+import { agent2Context } from "../lib/agent2/context";
+import { toAgent2Record } from "../lib/agent2/record";
+
+// The route is called as Agent 2's run page calls it. No AI model is called: the
+// tests stop before the model, or use the scripted stand-in.
+
+const KEY = "a-run-key-for-tests-only-0123456789";
+const post = (body: unknown, key?: string) =>
+  POST(new Request("http://localhost/api/agent2/step", { method: "POST", headers: { "content-type": "application/json", ...(key ? { "x-run-key": key } : {}) }, body: JSON.stringify(body) }));
+
+const NAMES = ["RUN_KEY", "AGENT1_STAND_IN", "AMPLIFY_APP_NAME", "BEDROCK_REGION", "BEDROCK_MODEL_ID"] as const;
+let before: Record<string, string | undefined>;
+beforeEach(() => {
+  before = Object.fromEntries(NAMES.map((n) => [n, process.env[n]]));
+  for (const n of NAMES) delete process.env[n];
+});
+afterEach(() => {
+  for (const n of NAMES) if (before[n] === undefined) delete process.env[n]; else process.env[n] = before[n];
+});
+
+describe("the route behind Agent 2's run page", () => {
+  it("with no run key on the server, refuses start, step and revoke", async () => {
+    for (const action of ["start", "step", "revoke"]) {
+      expect((await post({ action }, KEY)).status).toBe(503);
+    }
+  });
+
+  it("refuses a missing or wrong key, also for the CFO's revoke", async () => {
+    process.env.RUN_KEY = KEY;
+    process.env.AGENT1_STAND_IN = "1";
+    expect((await post({ action: "start" })).status).toBe(401);
+    expect((await post({ action: "revoke", state: {} }, "wrong")).status).toBe(401);
+  });
+
+  it("answers the free setup check without a key", async () => {
+    process.env.RUN_KEY = KEY;
+    process.env.BEDROCK_REGION = "eu-north-1";
+    process.env.BEDROCK_MODEL_ID = "eu.anthropic.claude-opus-4-6-v1";
+    const body = await (await post({ action: "check" })).json();
+    expect(body.run_key_set).toBe(true);
+    expect(body.ai_model).toBe("eu.anthropic.claude-opus-4-6-v1");
+    expect(body.data).toEqual({ ready: true, invoices: 8, mandate: "MP-MANDATE-002, version 1" });
+    expect(JSON.stringify(body)).not.toContain(KEY);
+  });
+
+  it("never uses the stand-in on AWS", async () => {
+    process.env.RUN_KEY = KEY;
+    process.env.AGENT1_STAND_IN = "1";
+    process.env.AMPLIFY_APP_NAME = "mandatepay";
+    expect((await post({ action: "start" }, KEY)).status).toBe(503);
+  });
+
+  it("runs a whole run with the stand-in: part 1, the CFO revokes, part 2, all eight as locked", async () => {
+    process.env.RUN_KEY = KEY;
+    process.env.AGENT1_STAND_IN = "1";
+    let state = (await (await post({ action: "start" }, KEY)).json()).state as Agent2RunState;
+    // Revoking before part 1 is finished is refused.
+    expect((await post({ action: "revoke", state }, KEY)).status).toBe(409);
+    let requests = 0;
+    while (state.ended === null && requests < 40) {
+      const action = state.waiting_for_cfo ? "revoke" : "step";
+      const body = await (await post({ action, state }, KEY)).json();
+      expect(body.step_failed).toBeUndefined();
+      state = body.state;
+      requests += 1;
+    }
+    expect(state.ended).toBe("done");
+    const record = toAgent2Record(agent2Context(), state, null);
+    expect(record.score.invoices_as_expected).toBe("8 of 8");
+    expect(record.score.total_paid_with_no_person).toBe("17500.00");
+  });
+
+  it("refuses a run with a made-up Gate event", async () => {
+    process.env.RUN_KEY = KEY;
+    process.env.AGENT1_STAND_IN = "1";
+    const state = (await (await post({ action: "start" }, KEY)).json()).state as Agent2RunState;
+    const forged = { ...state, tools: { ...state.tools, events: [...state.tools.events, { type: "pay", invoice_id: "X" }] } };
+    expect((await post({ action: "step", state: forged }, KEY)).status).toBe(400);
+  });
+});

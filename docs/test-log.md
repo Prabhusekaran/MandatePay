@@ -759,3 +759,26 @@ What the tests show:
 | Tests run | 177 (158 from before and 19 new) |
 | --- | --- |
 | Passed | 177 of 177 |
+
+## 20 December 2026, Agent 2 piece 3: the run page
+
+- A private run page for Agent 2 at `/run/agent2`, behind the same run key as
+  Agent 1's page, and its own route `/api/agent2/step` (check, start, step, and
+  revoke, the CFO's step between the two parts). Neither calls an AI model
+  without the key; check and revoke never do.
+- Part 1 runs until Agent 2 hands in its summary. The page then shows the
+  **Revoke mandate (CFO)** button. After it is pressed, invoice 8 arrives and
+  part 2 runs.
+- A table shows each invoice's locked result next to what happened; invoice 8
+  shows "Not arrived yet" until the CFO has revoked. The record download holds
+  the Gate's events and the score.
+- Agent 1's page links to Agent 2's, and its cost line now says about 35 US
+  cents, measured on 18 Dec, instead of the old estimate of 2 to 7 dollars.
+
+Checked locally with the built app and the stand-in, clicking through in a
+browser: setup check, start, part 1, the revoke button, part 2, eight of eight
+as locked, EUR 17,500 paid by the agent alone, record downloaded.
+
+| Tests run | 183 (177 from before and 6 for the route) |
+| --- | --- |
+| Passed | 183 of 183 |

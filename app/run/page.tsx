@@ -15,6 +15,9 @@ export default function RunPage() {
         A run needs the run key and costs AWS credits. Without the key this page does nothing and no AI model is called. The agent reads the policy, the first
         mandate and one year of payments, tries checks and proposes a tighter mandate. It cannot pay, change or approve anything.
       </p>
+      <p>
+        <a href="/run/agent2">Agent 2&apos;s run page</a>
+      </p>
       <RunClient />
     </main>
   );

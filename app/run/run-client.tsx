@@ -211,7 +211,7 @@ export function RunClient() {
           <p>
             <label>
               <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /> I know that this run is paid from the AWS credits
-              (a rough estimate is 2 to 7 US dollars).
+              (about 35 US cents, measured on three runs on 18 December 2026).
             </label>
           </p>
           <p>
