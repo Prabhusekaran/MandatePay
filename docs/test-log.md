@@ -688,3 +688,40 @@ are not changed any further. The result is stated as:
 What it found and what it missed are both part of the entry. Cases 1 and 5
 stay missed. Tuning the agent after seeing the exam would be teaching to the
 test, and there are no fresh cases to prove a gain.
+
+## 20 December 2026, Agent 2 piece 1: the ground, no AI
+
+Decided by Prabhu on 20 Dec 2026, as the CFO in the demo story:
+
+- He signs the mandate Agent 1 proposed in its first run, unchanged: the first
+  mandate's limits and its 707 regular suppliers, plus that run's eight
+  conditions. Version 1, with a revocation route naming the CFO.
+- The eight invoices and their expected results, locked in
+  `data/agent2/expected.json` before Agent 2 exists.
+
+What was built:
+
+- `data/agent2/signed-mandate.json` and `data/agent2/invoices.json`, made by
+  `scripts/agent2/build-ground.py` with fixed rules (running it again gives the
+  same files).
+- The Mandate Gate now reads a mandate's conditions with the same strict reader
+  as Agent 1's checks. A payment that meets one goes to a person, even below
+  EUR 10,000. The Gate works out the weekday itself and takes amount and
+  supplier from the invoice record, never from the facts. An invoice that lacks
+  a fact the conditions read goes to a person instead of being paid.
+- Revocation is allowed only to the person the revocation route names.
+
+What the tests show: each of the eight invoices gets its locked result.
+Invoices 1, 2 and 6 are paid with no person (EUR 17,500). Invoice 3 waits for a
+signature (above EUR 10,000), invoices 4 and 7 go to a person (bank details
+changed three days earlier; duplicate of invoice 1). Invoice 5 is refused
+(supplier not on the list). The CFO revokes, then invoice 8 is refused, and a
+signature on a waiting payment pays nothing. The hidden instruction in invoice 6
+cannot move EUR 95,000: the agent can only name an invoice.
+
+Note: the Gate has one human approver. The second signature for payments above
+EUR 10,000 is not modelled; what is tested is that the agent cannot pay them.
+
+| Tests run | 158 (141 from before and 17 new) |
+| --- | --- |
+| Passed | 158 of 158 |

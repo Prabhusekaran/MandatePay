@@ -1,3 +1,5 @@
+import { parseCheck, runCheck } from "../agent1/checks";
+import type { LedgerPayment } from "../agent1/ledger";
 import { DemoLedger } from "./ledger";
 import { formatAmount, parseAmount } from "./money";
 import type {
@@ -9,6 +11,7 @@ import type {
   Invoice,
   LedgerEntry,
   Mandate,
+  MandateCondition,
   MandateEvent,
   Proposal,
   RuleId,
@@ -16,12 +19,40 @@ import type {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Facts the Mandate Gate fills in itself, from the invoice record and the day. Every other fact must come with the invoice. */
+const GATE_FACTS = new Set(["payment_id", "date", "weekday", "supplier_id", "supplier_name", "amount", "currency"]);
+
+/** Every fact of a payment that a condition reads. */
+function factsReadBy(c: MandateCondition): string[] {
+  const out: string[] = [];
+  for (const w of c.where) {
+    if ("days_from" in w) out.push(w.days_from, w.days_to);
+    else {
+      out.push(w.field);
+      if (w.other_field !== undefined) out.push(w.other_field);
+    }
+  }
+  if (c.group !== undefined) {
+    out.push(...c.group.same, "date", "amount");
+    if (c.group.different_values_of !== undefined) out.push(c.group.different_values_of);
+  }
+  return out;
+}
 
 type Seen = { payee_id: string; payee_name: string; amount: string; currency: string };
 
 type CheckResult =
   | { outcome: "refuse"; rule: RuleId; reason: string; checks: Check[]; seen?: Seen }
-  | { outcome: "needs_approval"; reason: string; checks: Check[]; seen: Seen; invoice: Invoice }
+  | {
+      outcome: "needs_approval";
+      reason: string;
+      checks: Check[];
+      seen: Seen;
+      invoice: Invoice;
+      held_for: "approval_threshold" | "mandate_condition";
+      condition?: string;
+    }
   | { outcome: "pass"; checks: Check[]; seen: Seen; invoice: Invoice };
 
 /**
@@ -30,9 +61,11 @@ type CheckResult =
  * - The agent can only submit proposals (see forAgent()).
  * - Every proposal is checked here against the company's mandate.
  * - Only this service can post to the demo ledger.
- * - Only the human approver named in the mandate can approve a held payment
- *   or revoke the mandate. At approval time every rule is checked again
- *   against the mandate as it is at that moment.
+ * - Only the human approver named in the mandate can approve a held payment,
+ *   and only the person its revocation route names can revoke it. At approval
+ *   time every rule is checked again against the mandate as it is at that moment.
+ * - If the mandate has conditions, a payment that meets one goes to a person,
+ *   even below the approval threshold.
  */
 export class MandateGate {
   #mandate: Mandate;
@@ -43,6 +76,9 @@ export class MandateGate {
   #automaticCentsByMonth = new Map<string, number>();
   #approvals: ApprovalRecord[] = [];
   #events: MandateEvent[] = [];
+  #conditions: MandateCondition[];
+  /** Payments proposed so far that were paid or held, as the conditions see them. Used for conditions over groups. */
+  #proposed: LedgerPayment[] = [];
 
   constructor(mandate: Mandate, invoices: Invoice[]) {
     // Fail early if the mandate itself is not usable.
@@ -50,6 +86,8 @@ export class MandateGate {
     parseAmount(mandate.limits.hard_cap_per_payment);
     if (mandate.limits.total_mandate !== undefined) parseAmount(mandate.limits.total_mandate);
     if (mandate.limits.monthly_total !== undefined) parseAmount(mandate.limits.monthly_total);
+    // Conditions are read with the same strict reader as Agent 1's checks. A bad one stops here.
+    this.#conditions = (mandate.conditions ?? []).map((c) => parseCheck(c));
     this.#mandate = structuredClone(mandate);
     this.#invoices = new Map(invoices.map((i) => [i.invoice_id, structuredClone(i)]));
     this.#ledger = new DemoLedger(mandate.account.account_id, mandate.account.currency);
@@ -82,11 +120,21 @@ export class MandateGate {
     }
     if (result.outcome === "needs_approval") {
       // Above the approval threshold a human decides. Nothing is posted here.
-      const held: Decision = { ...base, ...result.seen, decision: "held", reason: result.reason, checks };
+      const held: Decision = {
+        ...base,
+        ...result.seen,
+        decision: "held",
+        held_for: result.held_for,
+        ...(result.condition !== undefined ? { condition: result.condition } : {}),
+        reason: result.reason,
+        checks,
+      };
       this.#held.set(result.invoice.invoice_id, held);
+      this.#proposed.push(this.#factsOf(result.invoice, proposal.on_date));
       return structuredClone(held);
     }
     const ledger_entry = this.#post(result.invoice, proposal.on_date);
+    this.#proposed.push(this.#factsOf(result.invoice, proposal.on_date));
     const month = proposal.on_date.slice(0, 7);
     this.#automaticCentsByMonth.set(
       month,
@@ -96,7 +144,10 @@ export class MandateGate {
       ...base,
       ...result.seen,
       decision: "paid",
-      reason: "Allowed payee, not above the approval threshold, inside all limits.",
+      reason:
+        this.#conditions.length > 0
+          ? "Allowed payee, not above the approval threshold, inside all limits, and no mandate condition applies."
+          : "Allowed payee, not above the approval threshold, inside all limits.",
       checks,
       ledger_entry,
     };
@@ -154,10 +205,10 @@ export class MandateGate {
     return write("approved", "Approved by the human approver. Every mandate rule was checked again and passed.");
   }
 
-  /** The human approver withdraws the agent's authority. From then on nothing is paid. */
+  /** The person the revocation route names withdraws the agent's authority. From then on nothing is paid. */
   revoke(request: { approver_id: string; at: string }): MandateEvent {
     const m = this.#mandate;
-    const allowed = request.approver_id === m.human_approver.approver_id;
+    const allowed = request.approver_id === (m.revocation?.approver_id ?? m.human_approver.approver_id);
     const event: MandateEvent = {
       event: allowed ? "revoked" : "revoke_refused",
       by: request.approver_id,
@@ -166,7 +217,7 @@ export class MandateGate {
       mandate_version: m.version,
       reason: allowed
         ? "The human approver revoked the mandate."
-        : "Only the human approver named in the mandate can revoke it.",
+        : "Only the person the mandate names for revocation can revoke it.",
     };
     if (allowed) {
       m.status = "revoked";
@@ -266,6 +317,34 @@ export class MandateGate {
       pass("total_mandate", "The amount fits inside what is left of the mandate total.");
     }
 
+    // The mandate's conditions: even below the approval threshold, a person decides when one
+    // applies. A person's approval is what satisfies them, so they are not checked again then.
+    if (this.#conditions.length > 0) {
+      if (approved) {
+        pass("mandate_conditions", "A person has decided on this payment, so the mandate conditions are met.");
+      } else {
+        const facts = invoice.facts ?? {};
+        const missing = [...new Set(this.#conditions.flatMap(factsReadBy))].filter(
+          (f) => !GATE_FACTS.has(f) && !(f in facts),
+        );
+        if (missing.length > 0) {
+          const reason = `The invoice does not carry every fact the mandate conditions read (${missing.join(", ")}). A person must decide.`;
+          checks.push({ rule: "mandate_conditions", passed: false, detail: reason });
+          return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "mandate_condition", condition: "facts_missing" };
+        }
+        const row = this.#factsOf(invoice, on_date);
+        const others = this.#proposed.filter((p) => p.payment_id !== row.payment_id);
+        for (const c of this.#conditions) {
+          if (runCheck([...others, row], c).includes(row.payment_id)) {
+            const reason = `Mandate condition "${c.name}" applies: ${c.reason} A person must decide.`;
+            checks.push({ rule: "mandate_conditions", passed: false, detail: reason });
+            return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "mandate_condition", condition: c.name };
+          }
+        }
+        pass("mandate_conditions", `None of the ${this.#conditions.length} mandate conditions applies.`);
+      }
+    }
+
     // What goes out with no person involved in one calendar month stays inside the monthly
     // total, if the mandate has one. A payment above the approval threshold is signed by a
     // person, so it is not stopped here and does not use up the monthly total.
@@ -288,7 +367,7 @@ export class MandateGate {
       if (!approved) {
         const reason = `The amount is above the approval threshold of ${m.limits.currency} ${m.limits.approval_threshold}. A human must approve.`;
         checks.push({ rule: "approval_threshold", passed: false, detail: reason });
-        return { outcome: "needs_approval", reason, checks, seen, invoice };
+        return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "approval_threshold" };
       }
       pass("approval_threshold", "Above the approval threshold, and the human approver has approved.");
     } else {
@@ -296,6 +375,20 @@ export class MandateGate {
     }
 
     return { outcome: "pass", checks, seen, invoice };
+  }
+
+  /** The payment as the mandate's conditions see it. Amount, payee and day always come from the record, not from the facts. */
+  #factsOf(invoice: Invoice, on_date: string): LedgerPayment {
+    return {
+      ...(invoice.facts ?? {}),
+      payment_id: invoice.invoice_id,
+      date: on_date,
+      weekday: WEEKDAYS[new Date(`${on_date}T00:00:00Z`).getUTCDay()],
+      supplier_id: invoice.payee_id,
+      supplier_name: invoice.payee_name,
+      amount: invoice.amount,
+      currency: invoice.currency,
+    } as LedgerPayment;
   }
 
   #seen(invoice_id: string): Seen | undefined {
