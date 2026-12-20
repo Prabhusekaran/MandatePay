@@ -93,6 +93,16 @@ export class MandateGate {
     this.#ledger = new DemoLedger(mandate.account.account_id, mandate.account.currency);
   }
 
+  /**
+   * New invoice records arrive from the company's systems. The agent cannot call this:
+   * it is not part of what forAgent() hands out. An invoice already on record is kept as it was.
+   */
+  receiveInvoices(invoices: Invoice[]): void {
+    for (const i of invoices) {
+      if (!this.#invoices.has(i.invoice_id)) this.#invoices.set(i.invoice_id, structuredClone(i));
+    }
+  }
+
   /** What the agent is given: submit, and nothing else. */
   forAgent(): AgentPort {
     return { submit: (proposal) => this.submit(proposal) };

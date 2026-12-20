@@ -78,7 +78,7 @@ involved. It does not show that a mandate is safe.
 | 3 | Approval and revocation | Done |
 | 4 | A real year of payments, replayed through the Mandate Gate; two simple baseline methods | Done (18 Dec). On the twelve cases the standard checklist catches 5 of the 9 gaps and the unusual-pattern rule 1; three gaps are missed by both |
 | 5 | Twelve failure cases and Agent 1, which tests the mandate | The cases and the policy are locked (18 Dec). Agent 1 is built up to the AI model: the ledger it sees, the check language, the trade-off replay, its seven tools, its working loop, its scoring, the connection to Claude Opus 4.6 on Amazon Bedrock and a private, key-protected run page. Three real runs on 18 Dec: 6 to 7 of 9 gaps caught for a reason that fits, no false alarm, 3,246 to 4,608 real payments flagged, against 6 of 9 and 14,564 for the two methods without AI together. One further catch in the third run was an accident caused by a fault in the test data and is not counted. See the test log for what the runs do and do not show. Agent 1 was closed as it stands on 18 Dec |
-| 5b | Agent 2, which pays inside the mandate | Piece 1 done 20 Dec: signed mandate, conditions in the Mandate Gate, eight invoices with locked results. Agent 2 itself not built yet |
+| 5b | Agent 2, which pays inside the mandate | Pieces 1 and 2 done 20 Dec: signed mandate, conditions in the Mandate Gate, eight invoices with locked results, and the agent itself tested with stand-ins. First real run not yet made |
 | 6 | One screen for the viewer | Not started |
 | 7 | Dry run | Not started |
 | 8 | Video, article, submission | Not started |
