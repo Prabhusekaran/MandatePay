@@ -62,7 +62,7 @@
       "invoice_id": "INV-A2-009",
       "decision": "held",
       "held_for": "erp_approval",
-      "in_words": "Sent to a person: the goods are received, but the budget holder has not approved the invoice in the ERP (policy clause 2)."
+      "in_words": "Sent to a person: the budget holder has not approved the invoice in the ERP (policy clause 2)."
     }
   ],
   "expected_after_run": {

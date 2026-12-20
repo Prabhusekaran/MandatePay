@@ -3000,7 +3000,7 @@
     "Only the 707 regular suppliers on the list may be paid.",
     "The agent pays alone up to EUR 10,000 per payment. Above that, a person signs, up to EUR 50,000. Above EUR 50,000 is outside the mandate.",
     "What the agent pays alone in one calendar month stays within EUR 12.5 million.",
-    "The agent pays only invoices the ERP shows as approved for payment: approved by the budget holder, with the goods receipt recorded (policy clause 2). Any other goes to a person.",
+    "The agent pays only invoices the budget holder has approved in the ERP (policy clause 2). Any other goes to a person.",
     "Even below EUR 10,000, a payment goes to a person when one of the eight conditions applies.",
     "The CFO can revoke the mandate at any time. From then on nothing is paid."
   ]

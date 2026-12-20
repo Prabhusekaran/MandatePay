@@ -805,3 +805,7 @@ approver. On Prabhu's approval:
 | Tests run | 187 |
 | --- | --- |
 | Passed | 187 of 187 |
+
+Correction the same day, decided by Prabhu: the budget holder's approval is
+enough. The Mandate Gate does not check the goods receipt; that check is removed
+completely. Invoice 9's expected result (held for a person) is unchanged.

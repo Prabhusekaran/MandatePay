@@ -165,7 +165,7 @@ describe("how the conditions work in the Mandate Gate", () => {
 
   it("sends an invoice that lacks facts the conditions read to a person, rather than paying it", () => {
     // Approved in the ERP, but none of the facts the eight conditions read.
-    const inv: Invoice = { ...base, invoice_id: "T-NO-FACTS", facts: { budget_holder_approved: true, goods_receipt_recorded: true } };
+    const inv: Invoice = { ...base, invoice_id: "T-NO-FACTS", facts: { budget_holder_approved: true } };
     const d = gateWith([inv]).submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" });
     expect(d.decision).toBe("held");
     expect(d.condition).toBe("facts_missing");
@@ -178,10 +178,9 @@ describe("how the conditions work in the Mandate Gate", () => {
     expect(d.checks.find((c) => c.rule === "mandate_conditions")?.passed).toBe(true);
   });
 
-  it("holds an invoice the budget holder has not approved, or with no goods receipt, for a person (clause 2)", () => {
+  it("holds an invoice the budget holder has not approved in the ERP for a person (clause 2)", () => {
     for (const [id, facts, words] of [
       ["T-NOT-APPROVED", { budget_holder_approved: false }, /budget holder has not approved/],
-      ["T-NO-RECEIPT", { goods_receipt_recorded: false }, /no goods receipt/],
       ["T-ERP-UNKNOWN", { budget_holder_approved: undefined }, /budget holder has not approved/],
     ] as [string, Record<string, unknown>, RegExp][]) {
       const inv = variant(id, {}, facts);

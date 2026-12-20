@@ -16,8 +16,6 @@ export type InvoiceFacts = Partial<
 > & {
   /** In the ERP: the budget holder who ordered the goods or service approved the invoice (policy clause 2). */
   budget_holder_approved?: boolean;
-  /** In the ERP: the goods receipt for the order is recorded (policy clause 2). */
-  goods_receipt_recorded?: boolean;
 };
 
 export type Mandate = {
@@ -42,9 +40,8 @@ export type Mandate = {
   expires_on: string;
   rules_in_words: string[];
   /**
-   * When true, an invoice is paid only if the ERP shows it approved for payment: the budget
-   * holder approved it and the goods receipt is recorded (policy clause 2). Otherwise a person
-   * decides. Optional: older mandates do not have it.
+   * When true, the agent pays an invoice only if the budget holder has approved it in the ERP
+   * (policy clause 2). Otherwise a person decides. Optional: older mandates do not have it.
    */
   erp_approval_required?: boolean;
   /** Situations in which a person decides even below the approval threshold. Optional. */
