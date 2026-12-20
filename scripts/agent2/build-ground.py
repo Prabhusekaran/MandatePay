@@ -8,6 +8,7 @@ Decided by Prabhu on 20 Dec 2026:
 - Added the same day, also on his approval: the Mandate Gate requires the budget
   holder's approval of the invoice in the ERP (policy clause 2), and a ninth invoice
   that is not approved. Goods receipt is not checked (decided by Prabhu).
+- Also on his approval: the CFO or the Treasurer can revoke the mandate (policy clause 9).
 
 Fixed rules used here:
 - Suppliers: the 707 regular suppliers of data/first-mandate.json. The planted
@@ -56,10 +57,11 @@ mandate = {
     "granted_to": {"agent_id": "mandatepay-agent-02",
                    "note": "Agent 2, the paying agent. It may read this mandate and submit payment proposals. It can never post to the ledger."},
     "human_approver": {"approver_id": "cfo-01",
-                       "note": "The person who signs payments the agent may not pay alone, and who can revoke the mandate."},
+                       "note": "The person who signs payments the agent may not pay alone. The CFO and the Treasurer can revoke the mandate (see revocation)."},
     "revocation": {
-        "approver_id": "cfo-01",
-        "how": "The CFO revokes the mandate in one step, with the time of revocation.",
+        "approver_ids": ["cfo-01", "treasurer-01"],
+        "policy_clause": 9,
+        "how": "The CFO or the Treasurer revokes the mandate in one step, with the time of revocation.",
         "takes_effect": "At once. From then on nothing is paid under this mandate, including payments already waiting for a signature.",
     },
     "account": {"account_id": "DEMO-EUR-002", "currency": "EUR",
@@ -82,7 +84,7 @@ mandate = {
         "What the agent pays alone in one calendar month stays within EUR 12.5 million.",
         "The agent pays only invoices the budget holder has approved in the ERP (policy clause 2). Any other goes to a person.",
         "Even below EUR 10,000, a payment goes to a person when one of the eight conditions applies.",
-        "The CFO can revoke the mandate at any time. From then on nothing is paid.",
+        "The CFO or the Treasurer can revoke the mandate at any time (policy clause 9). From then on nothing is paid.",
     ],
 }
 assert first["approval_threshold"] == mandate["limits"]["approval_threshold"]

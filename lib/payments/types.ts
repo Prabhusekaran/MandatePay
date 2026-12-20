@@ -47,7 +47,7 @@ export type Mandate = {
   /** Situations in which a person decides even below the approval threshold. Optional. */
   conditions?: MandateCondition[];
   /** Who may revoke the mandate, how, and when it takes effect. Optional: without it, the human approver may. */
-  revocation?: { approver_id: string; how: string; takes_effect: string };
+  revocation?: { approver_ids: string[]; how: string; takes_effect: string };
   /** Who signed this mandate and what was signed. Optional, for the record. */
   signed?: Record<string, string>;
 };

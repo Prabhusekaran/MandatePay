@@ -809,3 +809,8 @@ approver. On Prabhu's approval:
 Correction the same day, decided by Prabhu: the budget holder's approval is
 enough. The Mandate Gate does not check the goods receipt; that check is removed
 completely. Invoice 9's expected result (held for a person) is unchanged.
+
+Also on Prabhu's approval the same day: the signed mandate's revocation route
+names the CFO and the Treasurer, as policy clause 9 says (before, only the CFO).
+Tests show both can revoke, with immediate effect, and that the AP lead, the AP
+clerk and the agent cannot.

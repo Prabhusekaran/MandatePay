@@ -147,7 +147,8 @@ export async function stepAgent2Run(model: ModelPort, context: Agent2Context, st
  */
 export function cfoRevokes(context: Agent2Context, state: Agent2RunState, at: string = CFO_REVOKES_AT): Agent2RunState {
   if (!state.waiting_for_cfo || state.part !== 1 || state.ended !== null) throw new Error("The CFO can revoke only when part 1 is finished.");
-  const by = context.mandate.revocation?.approver_id ?? context.mandate.human_approver.approver_id;
+  // The run page's button is the CFO's. Policy clause 9 also lets the Treasurer revoke.
+  const by = context.mandate.human_approver.approver_id;
   const log = [...state.log];
   log.push({ step: log.length + 1, kind: "note", text: `The CFO revoked the mandate (${at}).` });
   log.push({ step: log.length + 1, kind: "note", text: `Invoice ${PART_2_INVOICES.join(", ")} has arrived.` });

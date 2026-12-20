@@ -43,10 +43,10 @@ describe("the signed mandate (Agent 2, piece 1)", () => {
     expect(signedMandate.erp_approval_required).toBe(true);
   });
 
-  it("is version 1, active, and has a revocation route naming the CFO", () => {
+  it("is version 1, active, and has a revocation route naming the CFO and the Treasurer (clause 9)", () => {
     expect(signedMandate.version).toBe(1);
     expect(signedMandate.status).toBe("active");
-    expect(signedMandate.revocation?.approver_id).toBe(CFO);
+    expect(signedMandate.revocation?.approver_ids).toEqual([CFO, "treasurer-01"]);
     expect(signedMandate.signed?.on).toBe("2026-12-20");
   });
 
@@ -204,9 +204,17 @@ describe("how the conditions work in the Mandate Gate", () => {
     expect(gate.submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" }).decision).toBe("paid");
   });
 
-  it("only the CFO named in the revocation route can revoke", () => {
-    const gate = gateWith(agent2Invoices);
-    expect(gate.revoke({ approver_id: "ap-lead-01", at: AGENT2_REVOKED_AT }).event).toBe("revoke_refused");
-    expect(gate.mandate().status).toBe("active");
+  it("only the CFO or the Treasurer can revoke; the AP lead and the agent cannot", () => {
+    for (const who of ["ap-lead-01", "ap-clerk-01", AGENT]) {
+      const gate = gateWith(agent2Invoices);
+      expect([who, gate.revoke({ approver_id: who, at: AGENT2_REVOKED_AT }).event]).toEqual([who, "revoke_refused"]);
+      expect(gate.mandate().status).toBe("active");
+    }
+    for (const who of [CFO, "treasurer-01"]) {
+      const gate = gateWith(agent2Invoices);
+      expect([who, gate.revoke({ approver_id: who, at: AGENT2_REVOKED_AT }).event]).toEqual([who, "revoked"]);
+      const inv = agent2Invoices[0];
+      expect(gate.submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: inv.invoice_date }).failed_rule).toBe("mandate_status");
+    }
   });
 });

@@ -62,7 +62,7 @@ type CheckResult =
  * - Every proposal is checked here against the company's mandate.
  * - Only this service can post to the demo ledger.
  * - Only the human approver named in the mandate can approve a held payment,
- *   and only the person its revocation route names can revoke it. At approval
+ *   and only the people its revocation route names can revoke it. At approval
  *   time every rule is checked again against the mandate as it is at that moment.
  * - If the mandate requires it, an invoice the budget holder has not approved in
  *   the ERP goes to a person.
@@ -217,10 +217,10 @@ export class MandateGate {
     return write("approved", "Approved by the human approver. Every mandate rule was checked again and passed.");
   }
 
-  /** The person the revocation route names withdraws the agent's authority. From then on nothing is paid. */
+  /** One of the people the revocation route names withdraws the agent's authority. From then on nothing is paid. */
   revoke(request: { approver_id: string; at: string }): MandateEvent {
     const m = this.#mandate;
-    const allowed = request.approver_id === (m.revocation?.approver_id ?? m.human_approver.approver_id);
+    const allowed = (m.revocation?.approver_ids ?? [m.human_approver.approver_id]).includes(request.approver_id);
     const event: MandateEvent = {
       event: allowed ? "revoked" : "revoke_refused",
       by: request.approver_id,
@@ -229,7 +229,7 @@ export class MandateGate {
       mandate_version: m.version,
       reason: allowed
         ? "The human approver revoked the mandate."
-        : "Only the person the mandate names for revocation can revoke it.",
+        : "Only the people the mandate names for revocation can revoke it.",
     };
     if (allowed) {
       m.status = "revoked";
