@@ -50,7 +50,7 @@ type CheckResult =
       checks: Check[];
       seen: Seen;
       invoice: Invoice;
-      held_for: "approval_threshold" | "mandate_condition";
+      held_for: "approval_threshold" | "erp_approval" | "mandate_condition";
       condition?: string;
     }
   | { outcome: "pass"; checks: Check[]; seen: Seen; invoice: Invoice };
@@ -64,6 +64,8 @@ type CheckResult =
  * - Only the human approver named in the mandate can approve a held payment,
  *   and only the person its revocation route names can revoke it. At approval
  *   time every rule is checked again against the mandate as it is at that moment.
+ * - If the mandate requires it, an invoice the ERP does not show as approved for
+ *   payment (budget holder approved, goods receipt recorded) goes to a person.
  * - If the mandate has conditions, a payment that meets one goes to a person,
  *   even below the approval threshold.
  */
@@ -325,6 +327,25 @@ export class MandateGate {
         );
       }
       pass("total_mandate", "The amount fits inside what is left of the mandate total.");
+    }
+
+    // Policy clause 2: only an invoice the ERP shows as approved for payment may be paid by the
+    // agent. A person's approval is what replaces it, so it is not checked again then.
+    if (m.erp_approval_required) {
+      if (approved) {
+        pass("erp_approval", "A person has decided on this payment.");
+      } else {
+        const f = invoice.facts ?? {};
+        const missing: string[] = [];
+        if (f.budget_holder_approved !== true) missing.push("the budget holder has not approved it");
+        if (f.goods_receipt_recorded !== true) missing.push("no goods receipt is recorded");
+        if (missing.length > 0) {
+          const reason = `The ERP does not show this invoice as approved for payment: ${missing.join(" and ")} (policy clause 2). A person must decide.`;
+          checks.push({ rule: "erp_approval", passed: false, detail: reason });
+          return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "erp_approval" };
+        }
+        pass("erp_approval", "The ERP shows the invoice approved by the budget holder, with the goods receipt recorded.");
+      }
     }
 
     // The mandate's conditions: even below the approval threshold, a person decides when one

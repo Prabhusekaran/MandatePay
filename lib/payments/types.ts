@@ -13,7 +13,12 @@ export type MandateCondition = Condition;
 /** Facts the company's systems hold about an invoice and its supplier. The mandate's conditions read them. */
 export type InvoiceFacts = Partial<
   Omit<LedgerPayment, "payment_id" | "date" | "weekday" | "supplier_id" | "supplier_name" | "amount" | "currency">
->;
+> & {
+  /** In the ERP: the budget holder who ordered the goods or service approved the invoice (policy clause 2). */
+  budget_holder_approved?: boolean;
+  /** In the ERP: the goods receipt for the order is recorded (policy clause 2). */
+  goods_receipt_recorded?: boolean;
+};
 
 export type Mandate = {
   mandate_id: string;
@@ -36,6 +41,12 @@ export type Mandate = {
   valid_from: string;
   expires_on: string;
   rules_in_words: string[];
+  /**
+   * When true, an invoice is paid only if the ERP shows it approved for payment: the budget
+   * holder approved it and the goods receipt is recorded (policy clause 2). Otherwise a person
+   * decides. Optional: older mandates do not have it.
+   */
+  erp_approval_required?: boolean;
   /** Situations in which a person decides even below the approval threshold. Optional. */
   conditions?: MandateCondition[];
   /** Who may revoke the mandate, how, and when it takes effect. Optional: without it, the human approver may. */
@@ -81,6 +92,7 @@ export type RuleId =
   | "hard_cap_per_payment"
   | "total_mandate"
   | "monthly_total"
+  | "erp_approval"
   | "mandate_conditions"
   | "approval_threshold"
   | "approver"
@@ -107,7 +119,7 @@ export type Decision = {
   /** The rule that stopped the payment. Only set when the decision is "refused". */
   failed_rule?: RuleId;
   /** Why a person must decide. Only set when the decision is "held". */
-  held_for?: "approval_threshold" | "mandate_condition";
+  held_for?: "approval_threshold" | "erp_approval" | "mandate_condition";
   /** The mandate condition that applied, or "facts_missing". Only set when held for a mandate condition. */
   condition?: string;
   reason: string;

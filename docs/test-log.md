@@ -782,3 +782,26 @@ as locked, EUR 17,500 paid by the agent alone, record downloaded.
 | Tests run | 183 (177 from before and 6 for the route) |
 | --- | --- |
 | Passed | 183 of 183 |
+
+## 20 December 2026, ERP approval rule and invoice 9
+
+Found while checking the policy with Prabhu: clause 2 says only an invoice the
+budget holder approved, checked against the order and the goods receipt, is
+paid. The Mandate Gate checked the amount against the order and the separation
+of duties, but not that the invoice was approved at all, nor the goods receipt.
+Agent 1 could not see this gap: in the year of data every invoice has an
+approver. On Prabhu's approval:
+
+- The signed mandate now requires ERP approval (`erp_approval_required`). The
+  Mandate Gate holds for a person any invoice whose ERP record does not show both
+  the budget holder's approval and the goods receipt. A person's signature
+  replaces it. Mandates without the flag (the five-invoice demo) are unchanged.
+  Agent 1's eight conditions are unchanged.
+- Invoice 9 added to the locked set: EUR 3,500 from a regular supplier, goods
+  received, budget holder has not approved. Expected: held for a person. It
+  arrives with invoices 1 to 7, before the CFO revokes. Invoices 1 to 8 and their
+  results are unchanged.
+
+| Tests run | 187 |
+| --- | --- |
+| Passed | 187 of 187 |

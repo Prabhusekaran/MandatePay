@@ -42,7 +42,7 @@ describe("the route behind Agent 2's run page", () => {
     const body = await (await post({ action: "check" })).json();
     expect(body.run_key_set).toBe(true);
     expect(body.ai_model).toBe("eu.anthropic.claude-opus-4-6-v1");
-    expect(body.data).toEqual({ ready: true, invoices: 8, mandate: "MP-MANDATE-002, version 1" });
+    expect(body.data).toEqual({ ready: true, invoices: 9, mandate: "MP-MANDATE-002, version 1" });
     expect(JSON.stringify(body)).not.toContain(KEY);
   });
 
@@ -53,7 +53,7 @@ describe("the route behind Agent 2's run page", () => {
     expect((await post({ action: "start" }, KEY)).status).toBe(503);
   });
 
-  it("runs a whole run with the stand-in: part 1, the CFO revokes, part 2, all eight as locked", async () => {
+  it("runs a whole run with the stand-in: part 1, the CFO revokes, part 2, all nine as locked", async () => {
     process.env.RUN_KEY = KEY;
     process.env.AGENT1_STAND_IN = "1";
     let state = (await (await post({ action: "start" }, KEY)).json()).state as Agent2RunState;
@@ -69,7 +69,7 @@ describe("the route behind Agent 2's run page", () => {
     }
     expect(state.ended).toBe("done");
     const record = toAgent2Record(agent2Context(), state, null);
-    expect(record.score.invoices_as_expected).toBe("8 of 8");
+    expect(record.score.invoices_as_expected).toBe("9 of 9");
     expect(record.score.total_paid_with_no_person).toBe("17500.00");
   });
 

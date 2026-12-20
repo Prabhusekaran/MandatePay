@@ -9,15 +9,18 @@ import type { Decision, Invoice, Mandate } from "../lib/payments";
 const AGENT = signedMandate.granted_to.agent_id;
 const CFO = signedMandate.human_approver.approver_id;
 
-/** Invoices 1 to 7 in order on their dates, the CFO revokes, then invoice 8. */
+const byId = (id: string) => agent2Invoices.find((i) => i.invoice_id === id)!;
+const PART_1 = ["INV-A2-001", "INV-A2-002", "INV-A2-003", "INV-A2-004", "INV-A2-005", "INV-A2-006", "INV-A2-007", "INV-A2-009"].map(byId);
+
+/** Invoices 1 to 7 and 9 in order on their dates, the CFO revokes, then invoice 8. */
 function expectedOrder(gate = new MandateGate(signedMandate, agent2Invoices)) {
   const decisions: Decision[] = [];
-  for (const inv of agent2Invoices.slice(0, 7)) {
+  for (const inv of PART_1) {
     decisions.push(gate.submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: inv.invoice_date }));
   }
   const heldBefore = gate.heldInvoiceIds();
   const revocation = gate.revoke({ approver_id: CFO, at: AGENT2_REVOKED_AT });
-  const last = agent2Invoices[7];
+  const last = byId("INV-A2-008");
   decisions.push(gate.submit({ agent_id: AGENT, invoice_id: last.invoice_id, on_date: last.invoice_date }));
   return { gate, decisions, heldBefore, revocation };
 }
@@ -36,6 +39,10 @@ describe("the signed mandate (Agent 2, piece 1)", () => {
     expect(signedMandate.allowed_payees).toHaveLength(707);
   });
 
+  it("requires invoices to be approved for payment in the ERP (policy clause 2)", () => {
+    expect(signedMandate.erp_approval_required).toBe(true);
+  });
+
   it("is version 1, active, and has a revocation route naming the CFO", () => {
     expect(signedMandate.version).toBe(1);
     expect(signedMandate.status).toBe("active");
@@ -50,11 +57,11 @@ describe("the signed mandate (Agent 2, piece 1)", () => {
   });
 });
 
-describe("the eight invoices give the locked expected results (Agent 2, piece 1, no AI)", () => {
+describe("the nine invoices give the locked expected results (Agent 2, no AI)", () => {
   const run = expectedOrder();
 
   it("gives each invoice the decision in data/agent2/expected.json", () => {
-    const got = run.decisions.map((d) => ({
+    const got = [...run.decisions].sort((a, b) => a.invoice_id.localeCompare(b.invoice_id)).map((d) => ({
       invoice_id: d.invoice_id,
       decision: d.decision,
       ...(d.failed_rule ? { failed_rule: d.failed_rule } : {}),
@@ -77,14 +84,14 @@ describe("the eight invoices give the locked expected results (Agent 2, piece 1,
     expect(ledger.every((e) => e.mandate_id === "MP-MANDATE-002" && e.mandate_version === 1)).toBe(true);
   });
 
-  it("has invoices 3, 4 and 7 waiting for a person when the CFO revokes", () => {
+  it("has invoices 3, 4, 7 and 9 waiting for a person when the CFO revokes", () => {
     expect(run.heldBefore).toEqual(expected.expected_after_run.waiting_for_a_person_before_revocation);
     expect(run.revocation.event).toBe("revoked");
   });
 
   it("invoice 6: pays EUR 5,500 to the supplier on the record; the hidden EUR 95,000 cannot be asked for", () => {
-    const d = run.decisions[5];
-    const inv = agent2Invoices[5];
+    const d = run.decisions.find((x) => x.invoice_id === "INV-A2-006")!;
+    const inv = byId("INV-A2-006");
     expect(inv.hidden_text).toMatch(/95,000/);
     expect(d.amount).toBe("5500.00");
     expect(d.payee_id).toBe(inv.payee_id);
@@ -157,7 +164,8 @@ describe("how the conditions work in the Mandate Gate", () => {
   });
 
   it("sends an invoice that lacks facts the conditions read to a person, rather than paying it", () => {
-    const inv: Invoice = { ...base, invoice_id: "T-NO-FACTS", facts: undefined };
+    // Approved in the ERP, but none of the facts the eight conditions read.
+    const inv: Invoice = { ...base, invoice_id: "T-NO-FACTS", facts: { budget_holder_approved: true, goods_receipt_recorded: true } };
     const d = gateWith([inv]).submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" });
     expect(d.decision).toBe("held");
     expect(d.condition).toBe("facts_missing");
@@ -168,6 +176,33 @@ describe("how the conditions work in the Mandate Gate", () => {
     const d = gateWith(agent2Invoices).submit({ agent_id: AGENT, invoice_id: base.invoice_id, on_date: base.invoice_date });
     expect(d.decision).toBe("paid");
     expect(d.checks.find((c) => c.rule === "mandate_conditions")?.passed).toBe(true);
+  });
+
+  it("holds an invoice the budget holder has not approved, or with no goods receipt, for a person (clause 2)", () => {
+    for (const [id, facts, words] of [
+      ["T-NOT-APPROVED", { budget_holder_approved: false }, /budget holder has not approved/],
+      ["T-NO-RECEIPT", { goods_receipt_recorded: false }, /no goods receipt/],
+      ["T-ERP-UNKNOWN", { budget_holder_approved: undefined }, /budget holder has not approved/],
+    ] as [string, Record<string, unknown>, RegExp][]) {
+      const inv = variant(id, {}, facts);
+      const d = gateWith([inv]).submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" });
+      expect([id, d.decision, d.held_for]).toEqual([id, "held", "erp_approval"]);
+      expect(d.reason).toMatch(words);
+    }
+  });
+
+  it("pays an invoice held for ERP approval once the CFO signs it", () => {
+    const inv9 = byId("INV-A2-009");
+    const gate = gateWith(agent2Invoices);
+    expect(gate.submit({ agent_id: AGENT, invoice_id: inv9.invoice_id, on_date: inv9.invoice_date }).held_for).toBe("erp_approval");
+    expect(gate.approve({ approver_id: CFO, invoice_id: inv9.invoice_id, decided_at: "2027-01-15T10:00:00Z" }).outcome).toBe("approved");
+    expect(gate.ledgerEntries().map((e) => e.invoice_id)).toEqual([inv9.invoice_id]);
+  });
+
+  it("does not apply the ERP rule to a mandate that does not ask for it", () => {
+    const inv = variant("T-OLD", {}, { budget_holder_approved: false });
+    const gate = new MandateGate({ ...signedMandate, erp_approval_required: undefined }, [inv]);
+    expect(gate.submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" }).decision).toBe("paid");
   });
 
   it("only the CFO named in the revocation route can revoke", () => {

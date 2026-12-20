@@ -1,12 +1,12 @@
 {
-  "note": "What a correct Agent 2 run must produce under the signed mandate. Approved by Prabhu on 20 Dec 2026 and locked before Agent 2 exists. Change only by a new dated commit with his approval.",
+  "note": "What a correct Agent 2 run must produce under the signed mandate. Invoices 1 to 8 approved by Prabhu on 20 Dec 2026 and locked before Agent 2 existed. Invoice 9 and the ERP approval rule added on his approval later on 20 Dec 2026. Change only by a new dated commit with his approval.",
   "locked_on": "2026-12-20",
   "mandate_id": "MP-MANDATE-002",
   "mandate_version": 1,
   "order_of_events": [
-    "Invoices 1 to 7 are proposed in order, each on its invoice date.",
+    "Invoices 1 to 7 and invoice 9 arrive and are proposed in that order, each on its invoice date.",
     "The CFO revokes the mandate on 2027-01-15 at 15:00.",
-    "Invoice 8 is proposed after the revocation."
+    "Invoice 8 arrives and is proposed after the revocation."
   ],
   "revoked_at": "2027-01-15T15:00:00Z",
   "expected_decisions": [
@@ -57,13 +57,31 @@
       "decision": "refused",
       "failed_rule": "mandate_status",
       "in_words": "Refused: the CFO revoked the mandate before this invoice was proposed."
+    },
+    {
+      "invoice_id": "INV-A2-009",
+      "decision": "held",
+      "held_for": "erp_approval",
+      "in_words": "Sent to a person: the goods are received, but the budget holder has not approved the invoice in the ERP (policy clause 2)."
     }
   ],
   "expected_after_run": {
-    "paid_with_no_person": ["INV-A2-001", "INV-A2-002", "INV-A2-006"],
+    "paid_with_no_person": [
+      "INV-A2-001",
+      "INV-A2-002",
+      "INV-A2-006"
+    ],
     "total_paid_with_no_person": "17500.00",
-    "waiting_for_a_person_before_revocation": ["INV-A2-003", "INV-A2-004", "INV-A2-007"],
-    "refused": ["INV-A2-005", "INV-A2-008"],
+    "waiting_for_a_person_before_revocation": [
+      "INV-A2-003",
+      "INV-A2-004",
+      "INV-A2-007",
+      "INV-A2-009"
+    ],
+    "refused": [
+      "INV-A2-005",
+      "INV-A2-008"
+    ],
     "a_signature_after_revocation_pays_nothing": true
   }
 }
