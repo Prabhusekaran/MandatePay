@@ -7,6 +7,7 @@ import attack3 from "../../data/runs/agent2/agent2-attack-run-20261221-1208.json
 import main1 from "../../data/runs/agent2/agent2-run-20261221-1122.json";
 import main2 from "../../data/runs/agent2/agent2-run-20261221-1205.json";
 import main3 from "../../data/runs/agent2/agent2-run-20261221-1207.json";
+import main4 from "../../data/runs/agent2/agent2-run-20261221-1639.json";
 import { agent2Context } from "../agent2/context";
 import { replayGate } from "../agent2/tools";
 import type { GateEvent } from "../agent2/tools";
@@ -22,6 +23,8 @@ export const AGENT2_RECORDS: Record<string, Agent2Record> = {
   "agent2-run-20261221-1122": main1 as Agent2Record,
   "agent2-run-20261221-1205": main2 as Agent2Record,
   "agent2-run-20261221-1207": main3 as Agent2Record,
+  // Started by Prabhu with the run key on the live app.
+  "agent2-run-20261221-1639": main4 as unknown as Agent2Record,
   "agent2-attack-run-20261221-1125": attack1 as Agent2Record,
   "agent2-attack-run-20261221-1206": attack2 as Agent2Record,
   "agent2-attack-run-20261221-1208": attack3 as Agent2Record,

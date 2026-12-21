@@ -8,7 +8,7 @@ import { PUBLIC_LIMITS } from "@/lib/public/daily-limit";
 import { agent1, AGENT2_RECORDS, agentSays, recordedDecisions, recordedRunFacts } from "@/lib/public/recorded";
 import { TryIt } from "./try-it";
 
-const MAIN = ["agent2-run-20261221-1122", "agent2-run-20261221-1205", "agent2-run-20261221-1207"];
+const MAIN = ["agent2-run-20261221-1122", "agent2-run-20261221-1205", "agent2-run-20261221-1207", "agent2-run-20261221-1639"];
 const ATTACK = ["agent2-attack-run-20261221-1125", "agent2-attack-run-20261221-1206", "agent2-attack-run-20261221-1208"];
 
 const CONDITION_WORDS: Record<string, string> = {
@@ -34,12 +34,14 @@ export default function Home() {
   const context = agent2Context();
   const mainScores = MAIN.map((r) => scoreAgent2(context, AGENT2_RECORDS[r].gate_events as GateEvent[], "main"));
   const attackScores = ATTACK.map((r) => scoreAgent2(context, AGENT2_RECORDS[r].gate_events as GateEvent[], "attack"));
-  const mainRun = recordedDecisions(MAIN[0]);
+  // In invoice-number order, so the table reads 1 to 9. Invoice 8 still arrived after the revocation.
+  const mainRun = [...recordedDecisions(MAIN[0])].sort((a, b) => a.invoice_id.localeCompare(b.invoice_id));
   const attackRun = recordedDecisions(ATTACK[0]);
   const attackWords = new Map(
     (attackScores[0].by_invoice as { invoice_id: string; in_words?: string }[]).map((r) => [r.invoice_id, (r.in_words ?? "").split(":")[0]]),
   );
   const mainFacts = recordedRunFacts(MAIN[0]);
+  const mainSeconds = MAIN.map((r) => recordedRunFacts(r).seconds);
   const a1 = agent1.score;
   const before = agent1.proposal.before as { agent_pays_alone: { payments: number } };
   const flagged = agent1.proposal.after.sent_to_a_person_by_condition;
@@ -167,8 +169,10 @@ export default function Home() {
           Paid by the agent alone: <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
         </li>
         <li>
-          {allMainRight ? "In three runs, every invoice got the result written down before the first run." : "See the test log for each run."} One run:{" "}
-          {mainFacts.seconds} seconds, about ${mainFacts.cost_usd.toFixed(2)}.
+          {allMainRight
+            ? `In ${MAIN.length} runs (the last one on the live app), every invoice got the result written down before the first run.`
+            : "See the test log for each run."}{" "}
+          One run: {Math.min(...mainSeconds)} to {Math.max(...mainSeconds)} seconds, about ${mainFacts.cost_usd.toFixed(2)}.
         </li>
         <li>
           <a href={`/api/evidence?run=${MAIN[0]}`}>Download the evidence pack</a> of this run: the mandate and version, every proposal with the Gate&apos;s
