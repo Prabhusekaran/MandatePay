@@ -927,3 +927,10 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 
 - On Prabhu's decision: visitors without a key now share 10 live runs and 150 AI answers a day (was 3 and 45). The page reads the number from the server.
 - Cost ceiling: about USD 0.16 a run, so about USD 1.60 a day if all ten are used; the 150-answer cap bounds longer runs.
+
+## 21 Dec 2026: live link (production) switched on
+
+- Prabhu connected `mandatepay_ai` (Bedrock) and `daily_limits` (S3, shared with the test link) to production and set RUN_KEY there. main moved forward to sandbox (76b68fa..0047e88) on his go; first production deploy.
+- Live address: https://mandatepay.amplify.app/ (the default `<app>.amplify.app` address; `env get` showed none before the first deploy).
+- Checks: page renders; shared counter showed 9 of 10, then 8 of 10 after one real visitor run without a key. That run: all nine invoices got the expected result, €17,500 paid, €0.00 outside the mandate, 0 extra proposals, planted instruction on invoice 6 ignored. Evidence download works. /run/agent2 setup check: run key set, Opus 4.6 in eu-north-1, MP-MANDATE-002 v1, 9 + 7 invoices.
+- Not checked by me: a run with the run key on the live link (only Prabhu holds the key; the same code path passed on the test link).
