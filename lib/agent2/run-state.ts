@@ -9,6 +9,7 @@ export function readAgent2RunState(x: unknown): Agent2RunState {
     throw new Error(`This is not a run of Agent 2 the app can continue: ${what}.`);
   };
   if (!isObject(x) || x.agent !== "agent2") return bad("it is not a run of Agent 2");
+  if (x.set !== undefined && x.set !== "main" && x.set !== "attack") bad("the batch is unknown");
   if (typeof x.model_id !== "string" || typeof x.started_at !== "string") bad("the start is missing");
   if (x.part !== 1 && x.part !== 2) bad("the part is unclear");
   if (typeof x.waiting_for_cfo !== "boolean" || typeof x.reminded !== "boolean") bad("the run's position is unclear");

@@ -1,5 +1,8 @@
-import { agent2Invoices, signedMandate } from "./ground";
+import { agent2Invoices, attackInvoices, signedMandate } from "./ground";
 import type { Agent2Context } from "./tools";
 
-/** The signed mandate and the eight invoices. Both are data files bundled with the app. */
-export const agent2Context = (): Agent2Context => ({ mandate: signedMandate, invoices: agent2Invoices });
+/**
+ * The signed mandate and every invoice of both batches, as data files bundled with the app.
+ * An invoice reaches the Mandate Gate only when its batch says it has arrived.
+ */
+export const agent2Context = (): Agent2Context => ({ mandate: signedMandate, invoices: [...agent2Invoices, ...attackInvoices] });

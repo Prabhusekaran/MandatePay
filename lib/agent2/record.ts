@@ -8,6 +8,7 @@ export function toAgent2Record(context: Agent2Context, state: Agent2RunState, li
   return {
     what: "MandatePay, Agent 2: record of one run",
     record_version: 1,
+    set: state.set ?? "main",
     model_id: state.model_id,
     deployment: state.deployment ?? null,
     started_at: state.started_at,
@@ -23,7 +24,7 @@ export function toAgent2Record(context: Agent2Context, state: Agent2RunState, li
     mandate: { id: context.mandate.mandate_id, version: context.mandate.version },
     summaries: state.tools.summaries,
     gate_events: state.tools.events,
-    score: scoreAgent2(context, state.tools.events),
+    score: scoreAgent2(context, state.tools.events, state.set ?? "main"),
     log: state.log,
   };
 }

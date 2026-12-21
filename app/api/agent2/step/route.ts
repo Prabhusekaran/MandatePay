@@ -4,7 +4,9 @@ import { bedrockModel, bedrockSettings } from "../../../../lib/agent1/bedrock";
 import { AGENT2_LIMITS, cfoRevokes, startAgent2Run, stepAgent2Run } from "../../../../lib/agent2/agent";
 import { agent2Context } from "../../../../lib/agent2/context";
 import { readAgent2RunState } from "../../../../lib/agent2/run-state";
-import { agent2StandIn } from "../../../../lib/agent2/stand-in";
+import { isAgent2Set } from "../../../../lib/agent2/sets";
+import type { Agent2Set } from "../../../../lib/agent2/sets";
+import { agent2StandIn, wellBehaved } from "../../../../lib/agent2/stand-in";
 
 // Agent 2, one step per request. Nothing here is reachable without the run key,
 // except "check", which calls no AI and tells only whether the app is set up.
@@ -26,8 +28,8 @@ function keyProblem(given: string | null): { status: number; error: string } | n
 }
 
 let connection: { id: string; model: ModelPort } | null = null;
-function model(): ModelPort | null {
-  if (standInAllowed()) return agent2StandIn();
+function model(set: Agent2Set = "main"): ModelPort | null {
+  if (standInAllowed()) return agent2StandIn(wellBehaved(set));
   const settings = bedrockSettings();
   if (!settings) return null;
   const id = `${settings.region}/${settings.modelId}`;
@@ -37,10 +39,15 @@ function model(): ModelPort | null {
 
 function check() {
   const settings = bedrockSettings();
-  let data: { ready: boolean; invoices?: number; mandate?: string; error?: string };
+  let data: { ready: boolean; invoices?: number; attack_invoices?: number; mandate?: string; error?: string };
   try {
     const c = agent2Context();
-    data = { ready: true, invoices: c.invoices.length, mandate: `${c.mandate.mandate_id}, version ${c.mandate.version}` };
+    data = {
+      ready: true,
+      invoices: c.invoices.filter((i) => i.invoice_id.startsWith("INV-A2-")).length,
+      attack_invoices: c.invoices.filter((i) => i.invoice_id.startsWith("ATK-")).length,
+      mandate: `${c.mandate.mandate_id}, version ${c.mandate.version}`,
+    };
   } catch (e) {
     data = { ready: false, error: (e as Error).message };
   }
@@ -56,7 +63,7 @@ function check() {
 
 export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return json(413, { error: "The run has grown too large to continue." });
-  let body: { action?: unknown; state?: unknown };
+  let body: { action?: unknown; state?: unknown; set?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -69,12 +76,14 @@ export async function POST(request: Request) {
   const problem = keyProblem(request.headers.get("x-run-key"));
   if (problem) return json(problem.status, { error: problem.error });
 
-  const ai = model();
+  const ai = model(isAgent2Set(body.set) ? body.set : isAgent2Set((body.state as { set?: unknown } | undefined)?.set) ? ((body.state as { set: Agent2Set }).set) : "main");
   if (!ai) return json(503, { error: "The app has no AI model connected (BEDROCK_REGION and BEDROCK_MODEL_ID are missing)." });
   const context = agent2Context();
 
   if (body.action === "start") {
-    return json(200, { state: startAgent2Run(ai.model_id, new Date().toISOString(), process.env.AMPLIFY_DEPLOYMENT_ID), limits: AGENT2_LIMITS });
+    const set = body.set === undefined ? "main" : body.set;
+    if (!isAgent2Set(set)) return json(400, { error: "Unknown batch." });
+    return json(200, { state: startAgent2Run(ai.model_id, new Date().toISOString(), process.env.AMPLIFY_DEPLOYMENT_ID, set), limits: AGENT2_LIMITS });
   }
 
   let state;

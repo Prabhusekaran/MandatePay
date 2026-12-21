@@ -108,6 +108,10 @@ the app's own Bedrock connection. There is no AI key in the app.
 - Limits per run: 40 tool calls, 45 answers of the model, 2,000 tokens per
   answer.
 
+### Security and limits
+
+What is tested, what is not, and the attack set of seven invoices that try to steer Agent 2: [docs/security.md](docs/security.md).
+
 ### Proof of the AWS Agent Toolkit
 
 The Amplify skill of the AWS Agent Toolkit was installed and used to build

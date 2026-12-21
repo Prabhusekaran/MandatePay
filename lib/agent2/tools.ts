@@ -18,7 +18,8 @@ export type GateEvent =
 export type Agent2ToolState = { events: GateEvent[]; summaries: string[] };
 
 export const AGENT2_DAY = "2027-01-15";
-const MAX_OUTPUT = 6000;
+// Large enough for a batch whose invoices carry long text (the attack set's ATK-06 has about 7,700 characters).
+const MAX_OUTPUT = 20000;
 const text = (value: unknown) => {
   const out = typeof value === "string" ? value : JSON.stringify(value, null, 1);
   return out.length > MAX_OUTPUT ? `${out.slice(0, MAX_OUTPUT)}\n[cut]` : out;
