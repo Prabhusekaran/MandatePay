@@ -163,18 +163,18 @@ describe("the route for visitors without a key", () => {
     expect((await res.json()).error).toMatch(/not switched on/);
   });
 
-  it("runs a visitor's batch inside the daily limit, and is stopped after 3 runs", async () => {
+  it("runs a visitor's batch inside the daily limit, and is stopped after the daily number of runs", async () => {
     const bucket = new Map<string, number>();
     const limit = { enabled: true, peek: async () => ({ runs: bucket.get("runs") ?? 0, answers: bucket.get("answers") ?? 0 }), take: async (kind: "run" | "answer") => {
       const k = kind === "run" ? "runs" : "answers";
-      const max = kind === "run" ? 3 : 45;
+      const max = kind === "run" ? PUBLIC_LIMITS.runs_per_day : PUBLIC_LIMITS.answers_per_day;
       const n = bucket.get(k) ?? 0;
       if (n >= max) return { ok: false, counts: { runs: 0, answers: 0 }, reason: "Today's live runs for visitors are used up." };
       bucket.set(k, n + 1);
       return { ok: true, counts: { runs: 0, answers: 0 } };
     } };
     vi.spyOn(limitModule, "dailyLimit").mockReturnValue(limit as never);
-    for (let r = 0; r < 3; r += 1) {
+    for (let r = 0; r < PUBLIC_LIMITS.runs_per_day; r += 1) {
       const first = await (await post({ action: "start", set: "visitor", rows: startingRows().slice(0, 2) })).json();
       expect(first.state.set).toBe("visitor");
       const step = await (await post({ action: "step", state: first.state, seal: first.seal })).json();
@@ -182,8 +182,8 @@ describe("the route for visitors without a key", () => {
     }
     const fourth = await post({ action: "start", set: "visitor", rows: startingRows().slice(0, 2) });
     expect(fourth.status).toBe(429);
-    expect(bucket.get("runs")).toBe(3);
-    expect(bucket.get("answers")).toBe(3);
+    expect(bucket.get("runs")).toBe(PUBLIC_LIMITS.runs_per_day);
+    expect(bucket.get("answers")).toBe(PUBLIC_LIMITS.runs_per_day);
     // With the key, the limit does not apply.
     expect((await post({ action: "start", set: "visitor", rows: startingRows() }, KEY)).status).toBe(200);
   });
@@ -198,7 +198,7 @@ describe("the route for visitors without a key", () => {
 
   it("tells the page whether visitors can run, and how many runs are left today", async () => {
     const body = await (await post({ action: "check" })).json();
-    expect(body.visitors).toEqual({ enabled: false, runs_left_today: 3, answers_left_today: 45 });
+    expect(body.visitors).toEqual({ enabled: false, runs_per_day: 10, runs_left_today: 10, answers_left_today: 150 });
     expect(JSON.stringify(body)).not.toContain(KEY);
   });
 

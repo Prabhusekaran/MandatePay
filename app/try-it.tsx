@@ -14,7 +14,7 @@ type Props = {
   maxInvoices: number;
   maxText: number;
 };
-type Visitors = { enabled: boolean; runs_left_today?: number; answers_left_today?: number; error?: string };
+type Visitors = { enabled: boolean; runs_per_day?: number; runs_left_today?: number; answers_left_today?: number; error?: string };
 type Phase = "idle" | "running" | "waiting_for_cfo" | "ended" | "stopped";
 type Answer = { ok: true; body: Record<string, unknown> } | { ok: false; error: string; limit?: boolean };
 
@@ -227,7 +227,7 @@ export function TryIt({ suppliers, days, startRows, maxInvoices, maxText }: Prop
           ? "Checking whether live runs are open…"
           : !visitors.enabled
             ? "Live runs for visitors are not switched on yet."
-            : `Live runs left today for visitors: ${visitors.runs_left_today ?? 0} of 3.`}
+            : `Live runs left today for visitors: ${visitors.runs_left_today ?? 0} of ${visitors.runs_per_day ?? 10}.`}
       </p>
       <details>
         <summary>I have a run key</summary>

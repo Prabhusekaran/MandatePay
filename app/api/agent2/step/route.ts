@@ -67,11 +67,12 @@ async function check() {
     data = { ready: false, error: (e as Error).message };
   }
   const limit = dailyLimit();
-  let visitors: { enabled: boolean; runs_left_today: number; answers_left_today: number } | { enabled: false; error: string };
+  let visitors: { enabled: boolean; runs_per_day: number; runs_left_today: number; answers_left_today: number } | { enabled: false; error: string };
   try {
     const used = await limit.peek();
     visitors = {
       enabled: limit.enabled && runKey().length >= 16 && settings !== null,
+      runs_per_day: PUBLIC_LIMITS.runs_per_day,
       runs_left_today: Math.max(0, PUBLIC_LIMITS.runs_per_day - used.runs),
       answers_left_today: Math.max(0, PUBLIC_LIMITS.answers_per_day - used.answers),
     };

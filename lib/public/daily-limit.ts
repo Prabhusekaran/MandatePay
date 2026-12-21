@@ -7,7 +7,7 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3
  * succeeds if nobody else wrote in between, otherwise it is tried again.
  * With no bucket connected, visitors cannot start AI runs at all.
  */
-export const PUBLIC_LIMITS = { runs_per_day: 3, answers_per_day: 45 } as const;
+export const PUBLIC_LIMITS = { runs_per_day: 10, answers_per_day: 150 } as const;
 export type Counts = { runs: number; answers: number };
 export type Take = { ok: boolean; counts: Counts; reason?: string };
 
