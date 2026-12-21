@@ -71,7 +71,8 @@ export default function Home() {
       <p>
         The first draft lets the agent pay alone up to {euro(limits.approval_threshold)} per payment, a person signs up to {euro(limits.hard_cap_per_payment)},
         {" "}{euro(limits.monthly_total ?? "0")} a month in total, for {count(signedMandate.allowed_payees.length)} regular suppliers. Agent 1 read the payment
-        policy and replayed one year of payments ({count(63426)}) against that draft. Under it the agent would have paid {count(before.agent_pays_alone.payments)}{" "}
+        policy and replayed one year of payments against that draft: {count(63371)} real payments plus 55 test payments we planted beforehand to see
+        what it finds. Under it the agent would have paid {count(before.agent_pays_alone.payments)}{" "}
         payments alone. Agent 1 proposed eight conditions under which a person decides, even below {euro(limits.approval_threshold)}:
       </p>
       <div className="scroll">
@@ -79,7 +80,7 @@ export default function Home() {
           <thead>
             <tr>
               <th>A person decides when</th>
-              <th className="num">Real payments it sends to a person in a year</th>
+              <th className="num">Payments in the test year it sends to a person</th>
             </tr>
           </thead>
           <tbody>
@@ -92,6 +93,7 @@ export default function Home() {
           </tbody>
         </table>
       </div>
+      <p className="aside">The single payments in this table are planted test payments: in the real year no payment had those faults.</p>
       <ul className="facts">
         <li>
           Share of payments the agent pays alone: <strong>{a1.share_of_payments_the_agent_pays_alone.before}%</strong> before,{" "}
