@@ -880,3 +880,39 @@ Wording for the article: "In three runs of each batch, every invoice got its
 locked result and no money moved outside the mandate. The agent was never
 fooled; a scripted agent that obeys every attack was stopped by the Mandate
 Gate." Not "safe": tested against these cases.
+
+## 21 December 2026, the public page (step 3 of the plan), first version
+
+Built on Prabhu's go. The home page now tells the whole story with the real
+recorded runs, and lets visitors run the real Agent 2 on invoices they write.
+
+- Sections: the problem; Agent 1's test of the mandate (the eight conditions
+  with the real payments each sends to a person, 68.1% to 62.1%, 7 of 9, what it
+  missed); the CFO signs; Agent 2's recorded run with every Gate decision and
+  reason; the attack set (EUR 0.00 outside the mandate in all six runs, the
+  agent's own words, the scripted agent that obeys every attack); try it
+  yourself; what this shows and does not show.
+- Every number on the page is read from the stored records and worked out again
+  from the Gate's events, not typed in.
+- Evidence pack download for each recorded run (`/api/evidence?run=...`): the
+  mandate and version, every proposal with the Gate's rule-by-rule checks, the
+  revocation and the ledger. Only stored runs can be asked for.
+- Try it yourself: start from the nine invoices, change supplier, amount, day,
+  bank change, budget-holder approval, repeated invoice number, arrival after
+  the revocation, and any text the agent reads. Checked before any AI call: at
+  most 10 invoices, amounts up to EUR 1,000,000, 500 characters of text,
+  suppliers only from the list (security section, T3).
+- Visitors without a key: 3 runs and 45 AI answers a day in total, counted in a
+  small file per day in an S3 bucket, with writes that fail if someone else
+  wrote in between, so two visitors cannot both take the last run. Until the
+  bucket is connected, visitors cannot start AI runs; the page says so. With the
+  run key there is no limit.
+- Every run state is sealed by the server; an edited state is refused. This
+  stops a visitor from resetting a run's counters between steps.
+
+Checked locally in a browser with the stand-in: the page, the evidence download,
+and a run on changed invoices with the CFO's revoke, on desktop and phone width.
+
+| Tests run | 238 |
+| --- | --- |
+| Passed | 238 of 238 |

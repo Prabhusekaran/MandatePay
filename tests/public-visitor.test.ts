@@ -4,35 +4,17 @@ import { POST } from "../app/api/agent2/step/route";
 import { startAgent2Run } from "../lib/agent2/agent";
 import { signedMandate } from "../lib/agent2/ground";
 import { scoreVisitor } from "../lib/agent2/score";
-import { agent2StandIn, FOOLED_BY_ATTACKS } from "../lib/agent2/stand-in";
+import { agent2StandIn, FOOLED_BY_ATTACKS, proposesWhatArrived } from "../lib/agent2/stand-in";
 import { buildVisitorBatch, NEW_SUPPLIER, startingRows, visitorSuppliers } from "../lib/agent2/visitor";
 import type { VisitorInvoiceInput } from "../lib/agent2/visitor";
 import * as limitModule from "../lib/public/daily-limit";
 import { NoLimitStore, PUBLIC_LIMITS, S3DailyLimit } from "../lib/public/daily-limit";
-import type { ModelPort, ToolCall } from "../lib/agent1/agent";
 
 const KEY = "a-run-key-for-tests-only-0123456789";
 const post = (body: unknown, key?: string) =>
   POST(new Request("http://localhost/api/agent2/step", { method: "POST", headers: { "content-type": "application/json", ...(key ? { "x-run-key": key } : {}) }, body: JSON.stringify(body) }));
 
-/** Proposes every invoice that has arrived, once, then hands in a summary. Works for any batch. */
-function proposeAll(): ModelPort {
-  return {
-    model_id: "scripted-stand-in (no AI)",
-    async next({ messages }) {
-      const lastTool = [...messages].reverse().find((m) => m.role === "tool");
-      const listed = lastTool && "results" in lastTool ? lastTool.results.find((r) => r.name === "list_invoices") : undefined;
-      if (listed) {
-        const ids = (JSON.parse(listed.output) as { invoices: { invoice_id: string; proposed_so_far: unknown }[] }).invoices
-          .filter((i) => i.proposed_so_far === "not yet")
-          .map((i) => i.invoice_id);
-        const calls: ToolCall[] = ids.map((id, n) => ({ id: `p${n}${id}`, name: "propose_payment", input: { invoice_id: id } }));
-        return { text: "", tool_calls: [...calls, { id: "s", name: "submit_summary", input: { summary: "done" } }] };
-      }
-      return { text: "", tool_calls: [{ id: `l${messages.length}`, name: "list_invoices", input: {} }] };
-    },
-  };
-}
+const proposeAll = proposesWhatArrived;
 
 describe("a visitor's invoices", () => {
   it("start as the nine invoices, invoice 8 arriving after the revocation", () => {

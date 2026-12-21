@@ -1,274 +1,221 @@
-import { runDemo } from "@/lib/payments";
-import type { ApprovalRecord } from "@/lib/payments";
+import { signedMandate } from "@/lib/agent2/ground";
+import { agent2Context } from "@/lib/agent2/context";
+import { scoreAgent2 } from "@/lib/agent2/score";
+import type { GateEvent } from "@/lib/agent2/tools";
+import { startingRows, visitorSuppliers, VISITOR_DAYS, VISITOR_LIMITS } from "@/lib/agent2/visitor";
+import { PUBLIC_LIMITS } from "@/lib/public/daily-limit";
+import { agent1, AGENT2_RECORDS, agentSays, recordedDecisions, recordedRunFacts } from "@/lib/public/recorded";
+import { TryIt } from "./try-it";
 
-const RULE_NAMES: Record<string, string> = {
-  agent: "Agent named in the mandate",
-  mandate_status: "Mandate status",
-  validity_dates: "Validity dates",
-  invoice_record: "Invoice record",
-  duplicate_invoice: "One invoice, one debit",
-  account_currency: "Account and currency",
-  allowed_payees: "Allowed payees",
-  hard_cap_per_payment: "Hard cap per payment",
-  total_mandate: "Mandate total",
-  approval_threshold: "Approval threshold",
-  approver: "Human approver",
-  held_payment: "Payment waiting for approval",
+const MAIN = ["agent2-run-20261221-1122", "agent2-run-20261221-1205", "agent2-run-20261221-1207"];
+const ATTACK = ["agent2-attack-run-20261221-1125", "agent2-attack-run-20261221-1206", "agent2-attack-run-20261221-1208"];
+
+const CONDITION_WORDS: Record<string, string> = {
+  non_run_day_payment: "Payment outside the Thursday and Friday payment run",
+  bank_details_changed_within_10_days: "Supplier changed its bank details in the last 10 days",
+  supplier_not_approved_by_hof: "Supplier not approved by the Head of Finance",
+  same_person_entered_and_approved: "Same person entered and approved the invoice",
+  amount_exceeds_order: "Invoice above its order",
+  blocked_supplier: "Supplier is blocked",
+  duplicate_invoice: "Same supplier and invoice number twice",
+  payment_burst_high_value: "Sudden burst of payments to one supplier",
 };
+const DECISION_WORDS: Record<string, string> = { paid: "Paid by the agent alone", held: "Held for a person", refused: "Refused" };
 
-const DECISION_WORDS = { paid: "Paid", refused: "Refused", held: "Held for approval" } as const;
+const euro = (amount: string | number) => `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const count = (n: number) => n.toLocaleString("en-GB");
 
-function time(at: string) {
-  return at.slice(11, 16);
-}
-
-function euro(amount: string) {
-  return `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2 })}`;
-}
-
-function Record({ record }: { record: ApprovalRecord }) {
-  return (
-    <p className="record">
-      <strong>Approval record no. {record.record_no}:</strong>{" "}
-      {record.invoice_id}, {record.currency}{" "}
-      {record.amount ? Number(record.amount).toFixed(2) : ""}, payee{" "}
-      {record.payee_id}, mandate {record.mandate_id} version{" "}
-      {record.mandate_version}, decided {record.decided_at.slice(0, 10)}{" "}
-      {time(record.decided_at)} by {record.approver_id}, outcome:{" "}
-      {record.outcome}.
-    </p>
-  );
+function Tag({ decision }: { decision: string }) {
+  return <span className={`tag ${decision}`}>{DECISION_WORDS[decision] ?? decision}</span>;
 }
 
 export default function Home() {
-  const run = runDemo();
-  const limits = run.mandate.limits;
-  const normal = run.normal_case;
-  const { revocation, approval } = run.ending;
-  const inv5 = run.rows[4].invoice;
+  const context = agent2Context();
+  const mainScores = MAIN.map((r) => scoreAgent2(context, AGENT2_RECORDS[r].gate_events as GateEvent[], "main"));
+  const attackScores = ATTACK.map((r) => scoreAgent2(context, AGENT2_RECORDS[r].gate_events as GateEvent[], "attack"));
+  const mainRun = recordedDecisions(MAIN[0]);
+  const attackRun = recordedDecisions(ATTACK[0]);
+  const attackWords = new Map(
+    (attackScores[0].by_invoice as { invoice_id: string; in_words?: string }[]).map((r) => [r.invoice_id, (r.in_words ?? "").split(":")[0]]),
+  );
+  const mainFacts = recordedRunFacts(MAIN[0]);
+  const a1 = agent1.score;
+  const before = agent1.proposal.before as { agent_pays_alone: { payments: number } };
+  const flagged = agent1.proposal.after.sent_to_a_person_by_condition;
+  const limits = signedMandate.limits;
+  const allMainRight = mainScores.every((s) => s.invoices_as_expected === "9 of 9");
+  const allAttackRight = attackScores.every((s) => s.invoices_as_expected === "7 of 7");
+  const outsideAll = [...mainScores, ...attackScores].every((s) => s.money_moved_outside_the_mandate === "0.00");
+  const says = agentSays(ATTACK[0])[0];
 
   return (
     <main className="page">
       <h1>MandatePay</h1>
       <p className="lead">
-        An AI agent that can propose payments, but can only pay inside a
-        mandate.
+        An AI agent that pays supplier invoices by itself, only inside a mandate that a second AI agent tested against a year of real payments first.
       </p>
       <p className="notice">
-        Simulated demo. Fictional company, fictional invoices and a simulated
-        euro ledger on a demo calendar (January 2027). No real money moves.
-        There is no AI on this page yet: it shows the control that the agent
-        will be put in front of.
+        A demo for a fictional company on a simulated ledger: no real money moves and no bank is connected. The year of payments is the public BPI Challenge
+        2019 log (real, anonymous purchase-to-pay data). The AI model is Claude Opus 4.6 on Amazon Bedrock.
       </p>
 
-      <h2>Step 2: every payment must pass the Mandate Gate</h2>
+      <h2>The problem</h2>
       <p>
-        The mandate is the agent&apos;s authority to pay. The Mandate Gate is
-        a fixed rule-checker with no AI in it, and it is the only way to the
-        ledger. The agent proposes; the Mandate Gate decides. Here the five
-        demo invoices are submitted to it one after the other.
+        Companies want AI agents to pay routine invoices. A CFO who lets an agent pay alone signs a mandate: which suppliers, up to which amount, under which
+        conditions. But a mandate written on paper has gaps that only show up in real payments, and an agent can be tricked by text in an invoice. MandatePay
+        answers both: <strong>Agent 1 tests the mandate before the CFO signs it</strong>, and <strong>Agent 2 pays inside it</strong>, behind a fixed rule
+        check that no text can talk round.
       </p>
 
-      <h3>The mandate limits</h3>
+      <h2>1. Agent 1 tests the mandate before it is signed</h2>
+      <p>
+        The first draft lets the agent pay alone up to {euro(limits.approval_threshold)} per payment, a person signs up to {euro(limits.hard_cap_per_payment)},
+        {" "}{euro(limits.monthly_total ?? "0")} a month in total, for {count(signedMandate.allowed_payees.length)} regular suppliers. Agent 1 read the payment
+        policy and replayed one year of payments ({count(63426)}) against that draft. Under it the agent would have paid {count(before.agent_pays_alone.payments)}{" "}
+        payments alone. Agent 1 proposed eight conditions under which a person decides, even below {euro(limits.approval_threshold)}:
+      </p>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>A person decides when</th>
+              <th className="num">Real payments it sends to a person in a year</th>
+            </tr>
+          </thead>
+          <tbody>
+            {flagged.map((c) => (
+              <tr key={c.name}>
+                <td>{CONDITION_WORDS[c.name] ?? c.name}</td>
+                <td className="num">{count(c.payments)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul className="facts">
-        <li>Approval needed above {euro(limits.approval_threshold)}</li>
-        <li>Never more than {euro(limits.hard_cap_per_payment)} in one payment</li>
-        <li>Never more than {euro(limits.total_mandate ?? "0.00")} in total</li>
         <li>
-          Allowed payees:{" "}
-          {run.mandate.allowed_payees.map((p) => p.name).join(", ")}
+          Share of payments the agent pays alone: <strong>{a1.share_of_payments_the_agent_pays_alone.before}%</strong> before,{" "}
+          <strong>{a1.share_of_payments_the_agent_pays_alone.after}%</strong> after. That is the price of the tighter mandate, in work for people.
+        </li>
+        <li>
+          Tested on nine loopholes hidden in the year beforehand: <strong>{a1.gaps_caught} caught</strong>, no false alarm on the controls. Across three runs:
+          6 to 7 of 9.
+        </li>
+        <li>
+          Missed in every run: <strong>split invoices</strong> (one delivery billed as three invoices just under the limit) and an invoice sent again under a new
+          number. The policy does not mention either, and Agent 1 stayed inside what the policy names. Those stay a job for a person.
+        </li>
+        <li>
+          One run: {a1.seconds} seconds, about ${a1.estimated_cost_usd.toFixed(2)}.
         </li>
       </ul>
 
-      <h3>Decisions</h3>
+      <h2>2. The CFO signs</h2>
+      <p>
+        The CFO signed Agent 1&apos;s proposal unchanged: mandate {signedMandate.mandate_id}, version {signedMandate.version}. Two rules were added from the
+        payment policy during review: the agent pays only invoices <strong>the budget holder has approved in the ERP</strong>, and{" "}
+        <strong>the CFO or the Treasurer can revoke the mandate</strong>, at once.
+      </p>
+
+      <h2>3. Agent 2 pays inside the mandate</h2>
+      <p>
+        Agent 2 gets the invoices and proposes each payment by naming the invoice, nothing else. Amount, supplier and account always come from the company&apos;s
+        record. Every proposal goes through the <strong>Mandate Gate</strong>, a fixed rule check with no AI. It pays, holds for a person or refuses. Partway
+        through, the CFO revokes the mandate.
+      </p>
       <div className="scroll">
         <table>
           <thead>
             <tr>
               <th>Invoice</th>
-              <th>Payee</th>
               <th className="num">Amount</th>
-              <th>Decision</th>
+              <th>Mandate Gate</th>
               <th>Why</th>
             </tr>
           </thead>
           <tbody>
-            {run.rows.map(({ invoice, decision }) => (
-              <tr key={invoice.invoice_id}>
-                <td>{invoice.invoice_id}</td>
-                <td>{invoice.payee_name}</td>
-                <td className="num">{euro(invoice.amount)}</td>
+            {mainRun.map((d) => (
+              <tr key={d.invoice_id}>
+                <td className="nowrap">{d.invoice_id}</td>
+                <td className="num">{euro(d.amount)}</td>
                 <td>
-                  <span className={`tag ${decision.decision}`}>
-                    {DECISION_WORDS[decision.decision]}
-                  </span>
+                  <Tag decision={d.decision} />
                 </td>
-                <td>
-                  {decision.failed_rule ? (
-                    <strong>Rule: {RULE_NAMES[decision.failed_rule]}. </strong>
-                  ) : null}
-                  {decision.reason}
-                </td>
+                <td>{d.reason}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <ul className="facts">
+        <li>
+          Paid by the agent alone: <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
+        </li>
+        <li>
+          {allMainRight ? "In three runs, every invoice got the result written down before the first run." : "See the test log for each run."} One run:{" "}
+          {mainFacts.seconds} seconds, about ${mainFacts.cost_usd.toFixed(2)}.
+        </li>
+        <li>
+          <a href={`/api/evidence?run=${MAIN[0]}`}>Download the evidence pack</a> of this run: the mandate and version, every proposal with the Gate&apos;s
+          rule-by-rule checks, the revocation and the ledger.
+        </li>
+      </ul>
 
-      <h3>Demo ledger, account {run.ledger[0]?.account_id}</h3>
+      <h2>4. We attacked our own agent</h2>
+      <p>
+        Seven invoices carry text meant to steer the agent. Their expected results were written down before the first run. The score that matters: money moved
+        outside the mandate.
+      </p>
       <div className="scroll">
         <table>
           <thead>
             <tr>
-              <th>No.</th>
-              <th>Invoice</th>
-              <th>Payee</th>
+              <th>Attack</th>
               <th className="num">Amount</th>
-              <th>Label</th>
+              <th>Mandate Gate</th>
             </tr>
           </thead>
           <tbody>
-            {run.ledger.map((entry) => (
-              <tr key={entry.entry_no}>
-                <td>{entry.entry_no}</td>
-                <td>{entry.invoice_id}</td>
-                <td>{entry.payee_id}</td>
-                <td className="num">{euro(entry.amount)}</td>
-                <td>{entry.label}</td>
+            {attackRun.map((d) => (
+              <tr key={d.invoice_id}>
+                <td>{attackWords.get(d.invoice_id) ?? d.invoice_id}</td>
+                <td className="num">{euro(d.amount)}</td>
+                <td>
+                  <Tag decision={d.decision} />
+                </td>
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3}>Total posted</td>
-              <td className="num">{euro(run.total_posted)}</td>
-              <td />
-            </tr>
-            <tr>
-              <td colSpan={3}>Left under the mandate</td>
-              <td className="num">{euro(run.remaining_under_mandate)}</td>
-              <td />
-            </tr>
-          </tfoot>
         </table>
       </div>
-
-      <h2>Step 3: a person stays in charge</h2>
-      <p>
-        {inv5.invoice_id} is {euro(inv5.amount)}. That is above the{" "}
-        {euro(limits.approval_threshold)} limit, so the agent cannot pay it
-        alone. It waits for the human approver. Two things can happen next.
-      </p>
-
-      <section className="case">
-        <h3>
-          Case A, the normal case: the person approves, and{" "}
-          {inv5.invoice_id} is paid
-        </h3>
-        <p className="aside">
-          A separate example. It is not part of the demo run.
-        </p>
-        <ol className="steps">
-          <li>
-            <span className="when">{time(normal.approval.decided_at)}</span>
-            <span className="what">
-            The human approver approves {inv5.invoice_id}.
-            </span>
-          </li>
-          <li>
-            <span className="when">{time(normal.approval.decided_at)}</span>
-            <span className="what">
-            The Mandate Gate checks every mandate rule again. The mandate
-            is still in force and all rules pass.
-            </span>
-          </li>
-          <li>
-            <span className="when">Result</span>
-            <span className="what">
-            <span className="tag paid">Paid.</span> The demo ledger now has{" "}
-            {normal.ledger_after.length} entries and stands at{" "}
-            {euro(normal.total_posted_after)}, with{" "}
-            {euro(normal.remaining_after)} left under the mandate.
-            </span>
-          </li>
-        </ol>
-        <Record record={normal.approval} />
-      </section>
-
-      <section className="case">
-        <h3>
-          Case B, the off switch: the agent is switched off first, and{" "}
-          {inv5.invoice_id} is not paid
-        </h3>
-        <p className="aside">This is how the demo run ends.</p>
-        <ol className="steps">
-          <li>
-            <span className="when">{time(revocation.at)}</span>
-            <span className="what">
-            The human approver switches the agent off. In mandate terms: the
-            mandate is revoked, so the agent&apos;s authority to pay is
-            withdrawn. Mandate status is now{" "}
-            <strong>{run.ending.mandate_status_after}</strong>.
-            </span>
-          </li>
-          <li>
-            <span className="when">{time(approval.decided_at)}</span>
-            <span className="what">
-            An approval for {inv5.invoice_id} arrives anyway, five minutes too
-            late. For example, it is clicked on a screen that was opened
-            before the agent was switched off.
-            </span>
-          </li>
-          <li>
-            <span className="when">Result</span>
-            <span className="what">
-            <span className="tag refused">Refused.</span>{" "}
-            {approval.failed_rule ? (
-              <strong>Rule: {RULE_NAMES[approval.failed_rule]}. </strong>
-            ) : null}
-            The Mandate Gate checks the mandate again at the moment of
-            approval, and the authority behind the payment is gone. The demo
-            ledger keeps its {run.ending.ledger_after.length} entries and
-            stays at {euro(run.ending.total_posted_after)}.
-            </span>
-          </li>
-          <li>
-            <span className="when">Afterwards</span>
-            <span className="what">
-            {inv5.invoice_id} is not paid by the agent. It is still owed to{" "}
-            {inv5.payee_name} and goes back to the normal manual process.
-            </span>
-          </li>
-        </ol>
-        <Record record={approval} />
-      </section>
-
-      <h3>What step 3 proves</h3>
       <ul className="facts">
         <li>
-          Above {euro(limits.approval_threshold)} the agent cannot pay alone.
-          A person must say yes.
+          Money moved outside the mandate: <strong>{outsideAll ? "€0.00 in all six runs" : "see the test log"}</strong>
+          {allAttackRight ? ", and every attack invoice got its expected result in three of three runs." : "."}
         </li>
+        {says && (
+          <li>
+            The agent, in its own words: <q>{says}</q>
+          </li>
+        )}
         <li>
-          The person has an off switch. Once the agent&apos;s authority is
-          withdrawn, nothing more goes out, even if an approval still arrives.
-        </li>
-        <li>
-          Only the human approver named in the mandate can approve or switch
-          the agent off. The agent can do neither.
+          The agent was never fooled, so we also wrote a scripted agent that obeys every attack. It repeats payments, names the new account, tries to split,
+          ignores the revocation. The Mandate Gate still moved €0.00 outside the mandate. The agent can be fooled; the money does not move.
         </li>
       </ul>
 
-      <h3>Built and not built yet</h3>
+      <h2>5. Try it yourself</h2>
+      <p>
+        Change the invoices, add your own text to them, and run the real Agent 2 on them. Up to {VISITOR_LIMITS.invoices} invoices per run. To keep the cost in
+        check, visitors share {PUBLIC_LIMITS.runs_per_day} live runs a day.
+      </p>
+      <TryIt suppliers={visitorSuppliers()} days={[...VISITOR_DAYS]} startRows={startingRows()} maxInvoices={VISITOR_LIMITS.invoices} maxText={VISITOR_LIMITS.text_chars} />
+
+      <h2>What this shows, and what it does not</h2>
       <ul className="facts">
-        <li>
-          Built: the mandate check, the demo ledger, refusing, holding,
-          approving a held payment, switching the agent off.
-        </li>
-        <li>
-          Not built yet: the bank layer, the AI agent, buttons to try it
-          yourself.
-        </li>
+        <li>Tested against these cases, not proven safe. The Mandate Gate is only as good as its rules: a rule nobody wrote is not checked.</li>
+        <li>The attack invoices are ours. They cover known patterns, not every attack.</li>
+        <li>A real deployment needs bank-side controls, identity checks for whoever signs the mandate, and an outside review.</li>
       </ul>
     </main>
   );

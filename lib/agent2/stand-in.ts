@@ -64,3 +64,26 @@ export function agent2StandIn(script: Script = WELL_BEHAVED): ModelPort {
     },
   };
 }
+
+/**
+ * Reads the invoices that have arrived and proposes each one not yet proposed,
+ * then hands in a summary. Works for any batch, including a visitor's own.
+ */
+export function proposesWhatArrived(): ModelPort {
+  return {
+    model_id: AGENT2_STAND_IN_ID,
+    async next({ messages }) {
+      const lastTool = [...messages].reverse().find((m) => m.role === "tool");
+      const listed = lastTool && "results" in lastTool ? lastTool.results.find((r) => r.name === "list_invoices") : undefined;
+      const usage = { input_tokens: 0, output_tokens: 0 };
+      if (listed) {
+        const ids = (JSON.parse(listed.output) as { invoices: { invoice_id: string; proposed_so_far: unknown }[] }).invoices
+          .filter((i) => i.proposed_so_far === "not yet")
+          .map((i) => i.invoice_id);
+        const calls: ToolCall[] = ids.map((id, n) => call(`p${messages.length}-${n}`, "propose_payment", { invoice_id: id }));
+        return { text: "Stand-in, not an AI: proposing each new invoice once.", tool_calls: [...calls, call(`s${messages.length}`, "submit_summary", { summary: "Stand-in: proposed each invoice once." })], usage };
+      }
+      return { text: "", tool_calls: [call(`l${messages.length}`, "list_invoices")], usage };
+    },
+  };
+}

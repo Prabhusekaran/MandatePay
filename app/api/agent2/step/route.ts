@@ -8,7 +8,7 @@ import { readAgent2RunState } from "../../../../lib/agent2/run-state";
 import { sealMatches, sealOf } from "../../../../lib/agent2/seal";
 import { isAgent2Set } from "../../../../lib/agent2/sets";
 import type { Agent2RunSet } from "../../../../lib/agent2/sets";
-import { agent2StandIn, wellBehaved } from "../../../../lib/agent2/stand-in";
+import { agent2StandIn, proposesWhatArrived, wellBehaved } from "../../../../lib/agent2/stand-in";
 import type { Agent2Context } from "../../../../lib/agent2/tools";
 import { buildVisitorBatch } from "../../../../lib/agent2/visitor";
 import { dailyLimit, PUBLIC_LIMITS } from "../../../../lib/public/daily-limit";
@@ -37,7 +37,7 @@ function keyGiven(given: string | null): boolean | null {
 
 let connection: { id: string; model: ModelPort } | null = null;
 function model(set: Agent2RunSet): ModelPort | null {
-  if (standInAllowed()) return agent2StandIn(wellBehaved(set === "attack" ? "attack" : "main"));
+  if (standInAllowed()) return set === "visitor" ? proposesWhatArrived() : agent2StandIn(wellBehaved(set));
   const settings = bedrockSettings();
   if (!settings) return null;
   const id = `${settings.region}/${settings.modelId}`;

@@ -263,3 +263,115 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* The public page's "Try it yourself" */
+.page .try button {
+  font: inherit;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--foreground);
+  border-radius: 0.4rem;
+  background: var(--foreground);
+  color: var(--background);
+  cursor: pointer;
+}
+
+.page .try button.quiet {
+  background: transparent;
+  color: var(--foreground);
+  border-color: var(--line);
+  padding: 0.3rem 0.7rem;
+}
+
+.page .try button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page .try input,
+.page .try select,
+.page .try textarea {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--background);
+  color: var(--foreground);
+  max-width: 100%;
+}
+
+.page .try input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.page .try .invoices {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.page .try .invoice {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.page .try .invoice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.page .try .fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.page .try .fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.page .try .fields.ticks label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--foreground);
+}
+
+.page .try .text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.page .try .text textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.page .try .problem {
+  border-left-color: var(--refused);
+  color: var(--refused);
+}
+
+.page .try summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.page q {
+  font-style: italic;
+}
