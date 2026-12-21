@@ -1,6 +1,6 @@
 import { estimateCostUsd, PRICE_PER_MILLION_USD } from "../agent1/cost";
 import type { Agent2RunState } from "./agent";
-import { scoreAgent2 } from "./score";
+import { scoreRun } from "./score";
 import type { Agent2Context } from "./tools";
 
 /** The file a run of Agent 2 is kept as: what it said and did, what the Mandate Gate decided, and the score. */
@@ -24,7 +24,8 @@ export function toAgent2Record(context: Agent2Context, state: Agent2RunState, li
     mandate: { id: context.mandate.mandate_id, version: context.mandate.version },
     summaries: state.tools.summaries,
     gate_events: state.tools.events,
-    score: scoreAgent2(context, state.tools.events, state.set ?? "main"),
+    ...(state.visitor ? { visitor_invoices: state.visitor.invoices } : {}),
+    score: scoreRun(context, state),
     log: state.log,
   };
 }

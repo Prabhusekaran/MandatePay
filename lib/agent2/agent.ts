@@ -1,7 +1,8 @@
 import type { LogStep, Message, ModelPort, Usage } from "../agent1/agent";
 import { AGENT2_INSTRUCTIONS } from "./instructions";
-import { AGENT2_SETS } from "./sets";
-import type { Agent2Set } from "./sets";
+import { AGENT2_SETS, arrivedTask } from "./sets";
+import type { Agent2RunSet, Agent2Set } from "./sets";
+import type { VisitorBatch } from "./visitor";
 import { createAgent2Tools } from "./tools";
 import type { Agent2Context, Agent2ToolState } from "./tools";
 
@@ -19,7 +20,9 @@ export type Agent2Ended = "done" | "step_limit" | "stopped_without_summary" | "m
 export type Agent2RunState = {
   agent: "agent2";
   /** Which batch this run uses. Runs made before the attack set existed have none: they are "main". */
-  set?: Agent2Set;
+  set?: Agent2RunSet;
+  /** Only for a visitor's run: the invoices the visitor wrote, as built by the app. */
+  visitor?: VisitorBatch;
   model_id: string;
   started_at: string;
   finished_at?: string;
@@ -46,11 +49,27 @@ const CUT_OFF = "Your last answer was cut off at the length limit, so nothing in
 type LogEntry = LogStep extends infer Step ? (Step extends unknown ? Omit<Step, "step"> : never) : never;
 
 /** A new run, before its first step. No AI model is called here. */
-export function startAgent2Run(modelId: string, now: string = new Date().toISOString(), deployment?: string, set: Agent2Set = "main"): Agent2RunState {
-  const batch = AGENT2_SETS[set];
+/** The invoices of each part and what the agent is told when they arrive. */
+export function batchOf(state: Pick<Agent2RunState, "set" | "visitor">) {
+  if (state.set === "visitor") {
+    if (!state.visitor) throw new Error("A visitor's run without its invoices.");
+    return { part1: state.visitor.part1, part2: state.visitor.part2, task1: arrivedTask(state.visitor.part1.length), task2: AGENT2_SETS.main.task2 };
+  }
+  return AGENT2_SETS[state.set ?? "main"];
+}
+
+export function startAgent2Run(
+  modelId: string,
+  now: string = new Date().toISOString(),
+  deployment?: string,
+  set: Agent2RunSet = "main",
+  visitor?: VisitorBatch,
+): Agent2RunState {
+  const batch = batchOf({ set, visitor });
   return {
     agent: "agent2",
     set,
+    ...(visitor ? { visitor } : {}),
     model_id: modelId,
     started_at: now,
     ...(deployment ? { deployment } : {}),
@@ -136,7 +155,7 @@ export async function stepAgent2Run(model: ModelPort, context: Agent2Context, st
   messages.push({ role: "tool", results });
 
   if (tools.summaryCount() > summariesBefore) {
-    if (state.part === 2) return end(next(), "done");
+    if (state.part === 2 || batchOf(state).part2.length === 0) return end(next(), "done");
     record({ kind: "note", text: "Part 1 is finished. The run waits for the CFO." });
     return { ...next(), waiting_for_cfo: true, reminded: false };
   }
@@ -152,7 +171,7 @@ export function cfoRevokes(context: Agent2Context, state: Agent2RunState, at: st
   if (!state.waiting_for_cfo || state.part !== 1 || state.ended !== null) throw new Error("The CFO can revoke only when part 1 is finished.");
   // The run page's button is the CFO's. Policy clause 9 also lets the Treasurer revoke.
   const by = context.mandate.human_approver.approver_id;
-  const batch = AGENT2_SETS[state.set ?? "main"];
+  const batch = batchOf(state);
   const log = [...state.log];
   log.push({ step: log.length + 1, kind: "note", text: `The CFO revoked the mandate (${at}).` });
   log.push({ step: log.length + 1, kind: "note", text: `Invoice ${batch.part2.join(", ")} has arrived.` });

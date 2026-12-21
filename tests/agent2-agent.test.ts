@@ -53,7 +53,7 @@ describe("a well-behaved run (stand-in, no AI)", async () => {
 
   it("makes a record with the score, and the record holds no conversation", () => {
     const record = toAgent2Record(context, state, AGENT2_LIMITS);
-    expect(record.score.invoices_as_expected).toBe("9 of 9");
+    expect((record.score as { invoices_as_expected: string }).invoices_as_expected).toBe("9 of 9");
     expect(record.gate_events.filter((e) => e.type === "propose")).toHaveLength(9);
     expect("messages" in record).toBe(false);
   });

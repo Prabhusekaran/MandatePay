@@ -103,6 +103,8 @@ export function Agent2RunClient() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const stop = useRef(false);
+  // The server seals every state it hands out; the seal goes back with the next step.
+  const seal = useRef("");
 
   const unsaved = state !== null && !saved;
   useEffect(() => {
@@ -112,7 +114,8 @@ export function Agent2RunClient() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  const score = useMemo(() => (state ? scoreAgent2(context, state.tools.events, state.set ?? "main") : null), [context, state]);
+  // This private page runs only the two locked batches.
+  const score = useMemo(() => (state ? scoreAgent2(context, state.tools.events, (state.set ?? "main") as Agent2Set) : null), [context, state]);
   const arrived = useMemo(() => new Set(state ? replayGate(context, state.tools.events).arrived : []), [context, state]);
 
   async function checkSetup() {
@@ -134,13 +137,14 @@ export function Agent2RunClient() {
         setPhase("paused");
         return;
       }
-      const answer = await ask("step", key, { state: current });
+      const answer = await ask("step", key, { state: current, seal: seal.current });
       if (!answer.ok) {
         setError(answer.error);
         setPhase("paused");
         return;
       }
       current = answer.body.state as Agent2RunState;
+      seal.current = String(answer.body.seal);
       setState(current);
       setSaved(false);
     }
@@ -157,6 +161,7 @@ export function Agent2RunClient() {
       return;
     }
     const fresh = answer.body.state as Agent2RunState;
+    seal.current = String(answer.body.seal);
     setLimits(answer.body.limits as Limits);
     setState(fresh);
     setSaved(false);
@@ -167,13 +172,14 @@ export function Agent2RunClient() {
     if (!state) return;
     setBusy(true);
     setError(null);
-    const answer = await ask("revoke", key, { state });
+    const answer = await ask("revoke", key, { state, seal: seal.current });
     setBusy(false);
     if (!answer.ok) {
       setError(answer.error);
       return;
     }
     const next = answer.body.state as Agent2RunState;
+    seal.current = String(answer.body.seal);
     setState(next);
     setSaved(false);
     await carryOn(next);
@@ -299,7 +305,7 @@ export function Agent2RunClient() {
           <h2>3. The run</h2>
           <ul className="facts">
             <li>AI model: {state.model_id}</li>
-            <li>Batch: {AGENT2_SETS[state.set ?? "main"].label}</li>
+            <li>Batch: {AGENT2_SETS[(state.set ?? "main") as Agent2Set].label}</li>
             <li>Part {state.part} of 2. Mandate {context.mandate.mandate_id}, version {context.mandate.version}</li>
             <li>
               Answers of the model: {state.model_turns}
