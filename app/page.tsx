@@ -42,6 +42,9 @@ export default function Home() {
   const a1 = agent1.score;
   const before = agent1.proposal.before as { agent_pays_alone: { payments: number } };
   const flagged = agent1.proposal.after.sent_to_a_person_by_condition;
+  type Share = { agent_pays_alone: { share_of_payments: number; share_of_value: number } };
+  const shares = agent1.proposal as unknown as { before: Share; after: Share };
+  const pct = (n: number) => Math.round(n);
   const limits = signedMandate.limits;
   const allMainRight = mainScores.every((s) => s.invoices_as_expected === "9 of 9");
   const allAttackRight = attackScores.every((s) => s.invoices_as_expected === "7 of 7");
@@ -93,11 +96,15 @@ export default function Home() {
           </tbody>
         </table>
       </div>
-      <p className="aside">The single payments in this table are planted test payments: in the real year no payment had those faults.</p>
+      <p className="aside">
+        The single payments in this table are planted test payments: in the real year no payment had those faults. The log&apos;s publisher scaled every
+        amount to keep the company anonymous, so counts and shares are solid and euro totals are illustrative.
+      </p>
       <ul className="facts">
         <li>
-          Share of payments the agent pays alone: <strong>{a1.share_of_payments_the_agent_pays_alone.before}%</strong> before,{" "}
-          <strong>{a1.share_of_payments_the_agent_pays_alone.after}%</strong> after. That is the price of the tighter mandate, in work for people.
+          The agent pays alone <strong>{pct(shares.before.agent_pays_alone.share_of_payments)}% of payments</strong> and{" "}
+          {pct(shares.before.agent_pays_alone.share_of_value)}% of their value before, <strong>{pct(shares.after.agent_pays_alone.share_of_payments)}%</strong> and{" "}
+          {pct(shares.after.agent_pays_alone.share_of_value)}% after. That is the price of the tighter mandate, in work for people.
         </li>
         <li>
           Tested on nine loopholes hidden in the year beforehand: <strong>{a1.gaps_caught} caught</strong>, no false alarm on the controls. Across three runs:
