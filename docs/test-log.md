@@ -935,3 +935,10 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 - Checks: page renders; shared counter showed 9 of 10, then 8 of 10 after one real visitor run without a key. That run: all nine invoices got the expected result, €17,500 paid, €0.00 outside the mandate, 0 extra proposals, planted instruction on invoice 6 ignored. Evidence download works. /run/agent2 setup check: run key set, Opus 4.6 in eu-north-1, MP-MANDATE-002 v1, 9 + 7 invoices.
 - Not checked by me: a run with the run key on the live link (only Prabhu holds the key; the same code path passed on the test link).
 - Live link, run with the run key (Prabhu, 21 Dec 16:39 UTC, deployment jao71u9i62): nine invoices, CFO revoked. 9 of 9 as expected, €17,500 paid, €0.00 outside the mandate, no other proposals, 24 s, about USD 0.16. Stored unchanged as data/runs/agent2/agent2-run-20261221-1639.json; rescored from its Gate events by the test suite.
+
+## 21 Dec 2026: mandate fingerprint
+
+- Built on Prabhu's go (in the locked scope since 15 Dec, not built until now). The fingerprint is SHA-256 over the mandate with keys in alphabetical order and no spaces (lib/payments/fingerprint.ts). The Mandate Gate works it out once, from the mandate as handed in, and puts it on every decision, ledger entry, approval record and mandate event. New Agent 2 run records (record version 2) and every evidence pack carry it; the public page shows it under the CFO's signature.
+- SHA-256 is written in plain TypeScript because the Gate also runs in the browser; a test checks it against Node's own SHA-256, including multi-byte characters and block boundaries.
+- Independent check: node scripts/mandate-fingerprint.mjs data/agent2/signed-mandate.json gives sha256:17a28fba9ee789b6729e612fc9adc0f299ad5eb8ddd98541d4a3ac897bcdc911. A test checks that the app gives the same code, that changing one character changes it completely, and that it stays the same after the CFO revokes.
+- Stored runs are unchanged; their evidence packs work the fingerprint out again from their Gate events. 247 of 247 tests pass.

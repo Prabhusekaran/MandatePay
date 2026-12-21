@@ -106,6 +106,8 @@ export type LedgerEntry = {
   currency: string;
   mandate_id: string;
   mandate_version: number;
+  /** SHA-256 code of the mandate's exact text, as signed. See lib/payments/fingerprint.ts. */
+  mandate_fingerprint: string;
   posted_on: string;
   label: "Posted to demo ledger";
 };
@@ -127,6 +129,8 @@ export type Decision = {
   currency?: string;
   mandate_id: string;
   mandate_version: number;
+  /** SHA-256 code of the mandate's exact text, as signed. See lib/payments/fingerprint.ts. */
+  mandate_fingerprint: string;
   /** Every check that was made, in order, up to the one that decided the outcome. */
   checks: Check[];
   ledger_entry?: LedgerEntry;
@@ -150,6 +154,8 @@ export type ApprovalRecord = {
   payee_name?: string;
   mandate_id: string;
   mandate_version: number;
+  /** SHA-256 code of the mandate's exact text, as signed. See lib/payments/fingerprint.ts. */
+  mandate_fingerprint: string;
   decided_at: string;
   approver_id: string;
   outcome: "approved" | "refused";
@@ -164,6 +170,8 @@ export type MandateEvent = {
   at: string;
   mandate_id: string;
   mandate_version: number;
+  /** SHA-256 code of the mandate's exact text, as signed. See lib/payments/fingerprint.ts. */
+  mandate_fingerprint: string;
   reason: string;
 };
 

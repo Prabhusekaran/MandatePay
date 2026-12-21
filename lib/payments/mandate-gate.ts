@@ -1,5 +1,6 @@
 import { parseCheck, runCheck } from "../agent1/checks";
 import type { LedgerPayment } from "../agent1/ledger";
+import { mandateFingerprint } from "./fingerprint";
 import { DemoLedger } from "./ledger";
 import { formatAmount, parseAmount } from "./money";
 import type {
@@ -78,6 +79,7 @@ export class MandateGate {
   #automaticCentsByMonth = new Map<string, number>();
   #approvals: ApprovalRecord[] = [];
   #events: MandateEvent[] = [];
+  #fingerprint: string;
   #conditions: MandateCondition[];
   /** Payments proposed so far that were paid or held, as the conditions see them. Used for conditions over groups. */
   #proposed: LedgerPayment[] = [];
@@ -91,6 +93,8 @@ export class MandateGate {
     // Conditions are read with the same strict reader as Agent 1's checks. A bad one stops here.
     this.#conditions = (mandate.conditions ?? []).map((c) => parseCheck(c));
     this.#mandate = structuredClone(mandate);
+    // The fingerprint of the mandate as it was handed in, before anything happens to it.
+    this.#fingerprint = mandateFingerprint(mandate);
     this.#invoices = new Map(invoices.map((i) => [i.invoice_id, structuredClone(i)]));
     this.#ledger = new DemoLedger(mandate.account.account_id, mandate.account.currency);
   }
@@ -113,7 +117,7 @@ export class MandateGate {
   /** The agent's only way in. Returns what was decided and why. */
   submit(proposal: Proposal): Decision {
     const m = this.#mandate;
-    const base = { invoice_id: proposal.invoice_id, mandate_id: m.mandate_id, mandate_version: m.version };
+    const base = { invoice_id: proposal.invoice_id, mandate_id: m.mandate_id, mandate_version: m.version, mandate_fingerprint: this.#fingerprint };
     const checks: Check[] = [];
 
     // Is this the agent the mandate was granted to?
@@ -184,6 +188,7 @@ export class MandateGate {
         ...seen,
         mandate_id: m.mandate_id,
         mandate_version: m.version,
+        mandate_fingerprint: this.#fingerprint,
         decided_at: request.decided_at,
         approver_id: request.approver_id,
         outcome,
@@ -227,6 +232,7 @@ export class MandateGate {
       at: request.at,
       mandate_id: m.mandate_id,
       mandate_version: m.version,
+      mandate_fingerprint: this.#fingerprint,
       reason: allowed
         ? "The human approver revoked the mandate."
         : "Only the people the mandate names for revocation can revoke it.",
@@ -433,8 +439,14 @@ export class MandateGate {
       currency: invoice.currency,
       mandate_id: this.#mandate.mandate_id,
       mandate_version: this.#mandate.version,
+      mandate_fingerprint: this.#fingerprint,
       posted_on,
     });
+  }
+
+  /** The fingerprint of the mandate this Gate enforces: SHA-256 of its exact text. */
+  fingerprint(): string {
+    return this.#fingerprint;
   }
 
   /** A copy of the mandate, for reading. */

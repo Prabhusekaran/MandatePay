@@ -3,6 +3,7 @@ import { agent2Context } from "@/lib/agent2/context";
 import { scoreAgent2 } from "@/lib/agent2/score";
 import type { GateEvent } from "@/lib/agent2/tools";
 import { startingRows, visitorSuppliers, VISITOR_DAYS, VISITOR_LIMITS } from "@/lib/agent2/visitor";
+import { mandateFingerprint } from "@/lib/payments/fingerprint";
 import { PUBLIC_LIMITS } from "@/lib/public/daily-limit";
 import { agent1, AGENT2_RECORDS, agentSays, recordedDecisions, recordedRunFacts } from "@/lib/public/recorded";
 import { TryIt } from "./try-it";
@@ -124,6 +125,11 @@ export default function Home() {
         The CFO signed Agent 1&apos;s proposal unchanged: mandate {signedMandate.mandate_id}, version {signedMandate.version}. Two rules were added from the
         payment policy during review: the agent pays only invoices <strong>the budget holder has approved in the ERP</strong>, and{" "}
         <strong>the CFO or the Treasurer can revoke the mandate</strong>, at once.
+      </p>
+      <p>
+        The signed text has a fingerprint, a SHA-256 code of its exact words: <code className="fingerprint">{mandateFingerprint(signedMandate)}</code>. Every
+        payment the Mandate Gate makes carries it, so a record shows exactly which mandate it ran under. Change one character of the mandate and the code
+        changes completely.
       </p>
 
       <h2>3. Agent 2 pays inside the mandate</h2>

@@ -375,3 +375,8 @@ body {
 .page q {
   font-style: italic;
 }
+
+.page code.fingerprint {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}

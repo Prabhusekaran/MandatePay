@@ -140,6 +140,17 @@ agent wrote about its choices, and what was paid. The run record holds the
 agent's own words; the evidence pack is worked out again from the Mandate
 Gate's events.
 
+Every decision and ledger entry also carries the **mandate fingerprint**: a
+SHA-256 code of the signed mandate's exact text, with its keys in alphabetical
+order and no spaces. "Version 1" is only a label; the fingerprint shows which
+exact text a payment ran under. Change one character of the mandate and the
+code is completely different. Anyone can check it without the app:
+
+```
+node scripts/mandate-fingerprint.mjs data/agent2/signed-mandate.json
+sha256:17a28fba9ee789b6729e612fc9adc0f299ad5eb8ddd98541d4a3ac897bcdc911
+```
+
 ## Try it
 
 On https://mandatepay.amplify.app/, section 5 "Try it yourself":
