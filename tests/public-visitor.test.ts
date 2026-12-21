@@ -104,12 +104,13 @@ describe("the daily limit for visitors", () => {
     return { files, send };
   }
 
-  it("allows 3 runs a day, counted per UTC day", async () => {
+  it("allows the daily number of runs, counted per UTC day", async () => {
     const limit = new S3DailyLimit("b", fakeBucket().send);
     const day = new Date("2027-01-14T10:00:00Z");
     const got = [];
-    for (let i = 0; i < 4; i += 1) got.push((await limit.take("run", day)).ok);
-    expect(got).toEqual([true, true, true, false]);
+    const n = PUBLIC_LIMITS.runs_per_day;
+    for (let i = 0; i < n + 1; i += 1) got.push((await limit.take("run", day)).ok);
+    expect(got).toEqual([...Array(n).fill(true), false]);
     expect((await limit.take("run", new Date("2027-01-15T00:01:00Z"))).ok).toBe(true);
   });
 
@@ -126,11 +127,10 @@ describe("the daily limit for visitors", () => {
     const bucket = fakeBucket();
     const limit = new S3DailyLimit("b", bucket.send);
     const day = new Date("2027-01-14T10:00:00Z");
-    await limit.take("run", day);
-    await limit.take("run", day);
+    for (let i = 0; i < PUBLIC_LIMITS.runs_per_day - 1; i += 1) await limit.take("run", day);
     const both = await Promise.all([limit.take("run", day), limit.take("run", day)]);
     expect(both.filter((t) => t.ok)).toHaveLength(1);
-    expect((await limit.peek(day)).runs).toBe(3);
+    expect((await limit.peek(day)).runs).toBe(PUBLIC_LIMITS.runs_per_day);
   });
 
   it("with no bucket connected, visitors cannot start AI runs", async () => {
