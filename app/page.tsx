@@ -46,7 +46,7 @@ export default function Home() {
   const a1 = agent1.score;
   const before = agent1.proposal.before as { agent_pays_alone: { payments: number } };
   const flagged = agent1.proposal.after.sent_to_a_person_by_condition;
-  type Share = { agent_pays_alone: { share_of_payments: number; share_of_value: number } };
+  type Share = { agent_pays_alone: { payments: number; share_of_payments: number; share_of_value: number } };
   const shares = agent1.proposal as unknown as { before: Share; after: Share };
   const pct = (n: number) => Math.round(n);
   const limits = signedMandate.limits;
@@ -106,9 +106,11 @@ export default function Home() {
       </p>
       <ul className="facts">
         <li>
-          The agent pays alone <strong>{pct(shares.before.agent_pays_alone.share_of_payments)}% of payments</strong> and{" "}
-          {pct(shares.before.agent_pays_alone.share_of_value)}% of their value before, <strong>{pct(shares.after.agent_pays_alone.share_of_payments)}%</strong> and{" "}
-          {pct(shares.after.agent_pays_alone.share_of_value)}% after. That is the price of the tighter mandate, in work for people.
+          Under the first draft the agent would have paid <strong>{pct(shares.before.agent_pays_alone.share_of_payments)}% of the payments</strong> alone, but
+          only {pct(shares.before.agent_pays_alone.share_of_value)}% of the money, because large payments always go to a person. Under Agent 1&apos;s tighter
+          mandate it pays <strong>{pct(shares.after.agent_pays_alone.share_of_payments)}%</strong> alone ({pct(shares.after.agent_pays_alone.share_of_value)}% of
+          the money). So {count(shares.before.agent_pays_alone.payments - shares.after.agent_pays_alone.payments)} more payments a year go to a person to
+          check. That is the cost of the extra safety.
         </li>
         <li>
           Tested on nine loopholes hidden in the year beforehand: <strong>{a1.gaps_caught} caught</strong>, no false alarm on the controls. Across three runs:

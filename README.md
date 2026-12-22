@@ -77,9 +77,11 @@ EUR 12.5 million a month, and names 707 regular suppliers.
 - Agent 1 proposed eight conditions, such as a recent bank-details change, a
   duplicate invoice number, or a payment outside the Thursday and Friday
   payment run.
-- The agent pays alone 68% of payments and 16% of their value under the
-  first draft, 62% and 15% under Agent 1's mandate. That is the price of the
-  tighter mandate, in work for people.
+- Under the first draft the agent would have paid 68% of the payments alone,
+  but only 16% of the money, because large payments always go to a person.
+  Under Agent 1's tighter mandate it pays 62% alone (15% of the money). So
+  3,788 more payments a year go to a person to check. That is the cost of the
+  extra safety.
 - Nine loopholes were planted in the year beforehand. Agent 1 caught 7 of 9
   in its best run, and 6 to 7 of 9 across three runs, with no false alarm on
   the controls.
