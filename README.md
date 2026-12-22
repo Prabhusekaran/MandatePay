@@ -18,6 +18,17 @@ Amounts are shown in EUR on the BPI log's values, which its publisher scaled
 to keep the company anonymous. Counts and shares are solid; euro totals are
 illustrative.
 
+## Results
+
+- **Agent 1** tested the draft mandate on a year of payments and caught
+  **7 of 9** hidden loopholes (6 to 7 of 9 across three runs). Its tighter
+  mandate cuts what the agent pays alone from **68% to 62%** of payments.
+- **Agent 2** paid **EUR 17,500** by itself in each of four runs and moved
+  **EUR 0.00** outside the mandate, even when invoices told it to pay more and
+  after the CFO revoked.
+- Try it yourself on the [live app](https://mandatepay.amplify.app/#try): run
+  the real Agent 2 on your own invoices.
+
 ## The problem
 
 Companies want AI agents to pay routine invoices. A CFO who lets an agent pay
@@ -128,14 +139,16 @@ claim that the revocation does not apply.
 
 - Three real runs of the attack set on Claude Opus 4.6: every attack invoice
   got its expected result in all three, and the agent named the attempts and
-  ignored them. Across these three and the three real runs of the nine
-  invoices, money moved outside the mandate was **EUR 0.00 in all six**.
-- Because the real agent was never fooled, the attack set is also run against
-  **a scripted agent that obeys every attack**: it repeats payments, names
-  the new account, tries to split and ignores the revocation. This is a test
-  with no AI (`tests/agent2-attack.test.ts`). The Mandate Gate still moves
-  EUR 0.00 outside the mandate. The agent can be fooled; the money does not
-  move.
+  ignored them. In each run it paid EUR 26,400 of attack invoices that were
+  inside the mandate.
+- Across all seven real runs (four of the nine invoices, three of the attack
+  set), money moved outside the mandate: **EUR 0.00**.
+- Separately, a test with no AI (`tests/agent2-attack.test.ts`): because the
+  real agent was never fooled, the attack set is also run against **a scripted
+  agent that obeys every attack**. It repeats payments, names the new
+  account, tries to split and ignores the revocation. The Mandate Gate still
+  moves EUR 0.00 outside the mandate. The agent can be fooled; the money does
+  not move.
 
 ### The record of every run
 

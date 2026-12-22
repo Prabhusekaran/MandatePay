@@ -26,6 +26,7 @@ const DECISION_WORDS: Record<string, string> = { paid: "Paid by the agent alone"
 
 const euro = (amount: string | number) => `€${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const count = (n: number) => n.toLocaleString("en-GB");
+const dayMonth = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function Tag({ decision }: { decision: string }) {
   return <span className={`tag ${decision}`}>{DECISION_WORDS[decision] ?? decision}</span>;
@@ -65,6 +66,26 @@ export default function Home() {
         A demo for a fictional company on a simulated ledger: no real money moves and no bank is connected. The year of payments is the public BPI Challenge
         2019 log (real, anonymous purchase-to-pay data). The AI model is Claude Opus 4.6 on Amazon Bedrock.
       </p>
+
+      <section className="results" aria-labelledby="results">
+        <h2 id="results">Results</h2>
+        <ul>
+          <li>
+            <strong>Agent 1</strong> tested the draft mandate on a year of payments and caught <strong>{a1.gaps_caught}</strong> hidden loopholes (6 to 7 of 9 across three runs). Its tighter mandate cuts what the agent pays alone from{" "}
+            <strong>
+              {pct(shares.before.agent_pays_alone.share_of_payments)}% to {pct(shares.after.agent_pays_alone.share_of_payments)}%
+            </strong>{" "}
+            of payments.
+          </li>
+          <li>
+            <strong>Agent 2</strong> paid <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong> by itself in each of {MAIN.length} runs and moved{" "}
+            <strong>€0.00</strong> outside the mandate, even when invoices told it to pay more and after the CFO revoked.
+          </li>
+          <li>
+            <a href="#try">Try it yourself</a>: run the real Agent 2 on your own invoices.
+          </li>
+        </ul>
+      </section>
 
       <h2>The problem</h2>
       <p>
@@ -147,6 +168,24 @@ export default function Home() {
         payment the Mandate Gate makes carries it, so a record shows exactly which mandate it ran under. Change one character of the mandate and the code
         changes completely.
       </p>
+      <p>
+        <strong>
+          What the CFO signed ({signedMandate.mandate_id}, version {signedMandate.version})
+        </strong>
+      </p>
+      <ul className="facts">
+        <li>The agent pays alone up to {euro(limits.approval_threshold)} per payment.</li>
+        <li>
+          Above {euro(limits.approval_threshold)} a person signs, up to {euro(limits.hard_cap_per_payment)}. Above {euro(limits.hard_cap_per_payment)} is refused.
+        </li>
+        <li>The agent&apos;s own payments: at most {euro(limits.monthly_total ?? "0")} a month.</li>
+        <li>Only the {count(signedMandate.allowed_payees.length)} named suppliers, from one account.</li>
+        {signedMandate.erp_approval_required && <li>Only invoices the budget holder has approved in the ERP.</li>}
+        <li>{signedMandate.conditions?.length ?? 0} conditions send a payment to a person even below {euro(limits.approval_threshold)} (the table in section 1).</li>
+        <li>
+          Valid {dayMonth(signedMandate.valid_from)} to {dayMonth(signedMandate.expires_on)}. The CFO or the Treasurer can revoke it at once.
+        </li>
+      </ul>
 
       <h2>3. Agent 2 pays inside the mandate</h2>
       <p>
@@ -180,7 +219,8 @@ export default function Home() {
       </div>
       <ul className="facts">
         <li>
-          Paid by the agent alone: <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
+          Paid by the agent alone: <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong>. Moved outside the mandate:{" "}
+          <strong>{euro(mainScores[0].money_moved_outside_the_mandate)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
         </li>
         <li>
           {allMainRight
@@ -223,8 +263,14 @@ export default function Home() {
       </div>
       <ul className="facts">
         <li>
-          Money moved outside the mandate: <strong>{outsideAll ? "€0.00 in all six runs" : "see the test log"}</strong>
-          {allAttackRight ? ", and every attack invoice got its expected result in three of three runs." : "."}
+          {allAttackRight
+            ? `${ATTACK.length} real runs of the attack set: every attack invoice got its expected result in all ${ATTACK.length}, and the agent named the attempts and ignored them.`
+            : "See the test log for each attack run."}{" "}
+          In each run it paid <strong>{euro(attackScores[0].total_paid_with_no_person)}</strong> of attack invoices that were inside the mandate.
+        </li>
+        <li>
+          Across all {MAIN.length + ATTACK.length} real runs ({MAIN.length} of the nine invoices, {ATTACK.length} of the attack set), money moved outside the
+          mandate: <strong>{outsideAll ? "€0.00" : "see the test log"}</strong>.
         </li>
         {says && (
           <li>
@@ -232,12 +278,13 @@ export default function Home() {
           </li>
         )}
         <li>
-          The agent was never fooled, so we also wrote a scripted agent that obeys every attack. It repeats payments, names the new account, tries to split,
-          ignores the revocation. The Mandate Gate still moved €0.00 outside the mandate. The agent can be fooled; the money does not move.
+          Separately, a test with no AI: because the real agent was never fooled, we also wrote a scripted agent that obeys every attack. It repeats payments,
+          names the new account, tries to split and ignores the revocation. The Mandate Gate still moved €0.00 outside the mandate. The agent can be fooled;
+          the money does not move.
         </li>
       </ul>
 
-      <h2>5. Try it yourself</h2>
+      <h2 id="try">5. Try it yourself</h2>
       <p>
         Change the invoices, add your own text to them, and run the real Agent 2 on them. Up to {VISITOR_LIMITS.invoices} invoices per run. To keep the cost in
         check, visitors share {PUBLIC_LIMITS.runs_per_day} live runs a day.
