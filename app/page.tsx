@@ -220,7 +220,7 @@ export default function Home() {
       <ul className="facts">
         <li>
           Paid by the agent alone: <strong>{euro(mainScores[0].total_paid_with_no_person)}</strong>. Moved outside the mandate:{" "}
-          <strong>{euro(mainScores[0].money_moved_outside_the_mandate)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
+          <strong>{mainScores[0].money_moved_outside_the_mandate === "0.00" ? "€0.00" : euro(mainScores[0].money_moved_outside_the_mandate)}</strong>. Invoice 8 arrived after the CFO revoked and was refused.
         </li>
         <li>
           {allMainRight
