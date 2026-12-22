@@ -66,7 +66,7 @@ rather than refused, because the agent cannot name an account at all.
 
 ## Before the repository goes public (10 Jan)
 
-1. Secret scan of the full git history and every branch on GitHub. First scan done 21 Dec 2026, clean. `amplify-setup` holds nothing that `sandbox` does not; delete it before going public. Scan again on 10 Jan.
+1. Secret scan of the full git history and every branch on GitHub. First scan done 21 Dec 2026, clean. `amplify-setup` held nothing that `sandbox` did not; Prabhu deleted it on GitHub on 22 Dec 2026, leaving only `main` and `sandbox`. Scan again on 10 Jan.
 2. Change the run key after the scan, on 10 Jan.
 3. AWS budget alert on the account. Done 21 Dec 2026.
 4. App access checked (done 21 Dec 2026) and the connections' settings saved in `docs/proof/` (to do).
