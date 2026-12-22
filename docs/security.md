@@ -32,7 +32,7 @@ what got through, and here is what didn't."
 | T2 | The agent proposes something outside its job: wrong payee, changed account, higher amount, split (OWASP LLM03:2026 Excessive Agency; Agentic ASI02 Tool Misuse and Exploitation) | Covered by design: the agent can only name an invoice. Tested with stand-ins (repeat, made-up invoice, unknown tool) |
 | T3 | Cost abuse on the public page (OWASP LLM06:2026 Unbounded Consumption) | Built 21 Dec 2026: visitors share 10 AI runs and 150 model answers a day, counted in S3; then only with the run key. Caps on invoice count (10) and text length (500 characters) before any AI call. Each run is limited to 30 tool calls and 30 model answers. Run states are sealed (HMAC), so a run cannot be edited between steps. AWS budget alert set the same day: USD 20 a month, counting spending before credits |
 | T4 | Secrets in the repository when it goes public | Scanned 21 Dec 2026: every commit on every branch (46 commits on main, sandbox and amplify-setup), searched for AWS keys, AI and GitHub tokens, private keys, passwords, the run key and personal details. Nothing found; no key, image or environment file was ever committed. To do: scan again on 10 Jan before going public, then change the run key |
-| T5 | The app's AWS access wider than it needs | Code side checked 21 Dec 2026: the server reads only the run key and the Bedrock and S3 connection settings; no setting is public, and the browser files contain no key, account number or bucket name. AWS side: the live environment runs in Amplify's scoped mode (so the server code reaches only its two connections: Claude Opus 4.6 on Bedrock and the counter bucket). To do: save the two connections' settings in `docs/proof/` |
+| T5 | The app's AWS access wider than it needs | Code side checked 21 Dec 2026: the server reads only the run key and the Bedrock and S3 connection settings; no setting is public, and the browser files contain no key, account number or bucket name. AWS side: the live environment runs in Amplify's scoped mode (so the server code reaches only its two connections: Claude Opus 4.6 on Bedrock and the counter bucket). Read back from AWS on 22 Dec 2026 and saved in `docs/proof/aws-connections-2026-12-22.json`: the Bedrock connection is pinned to that one model, the S3 connection to the one bucket, both connected only to the test and live environments |
 
 Citations: OWASP Top 10 for LLM Applications 2026, and OWASP Top 10 for
 Agentic Applications 2026 (published December 2025), which fits an agent that
@@ -69,7 +69,7 @@ rather than refused, because the agent cannot name an account at all.
 1. Secret scan of the full git history and every branch on GitHub. First scan done 21 Dec 2026, clean. `amplify-setup` held nothing that `sandbox` did not; Prabhu deleted it on GitHub on 22 Dec 2026, leaving only `main` and `sandbox`. Scan again on 10 Jan.
 2. Change the run key after the scan, on 10 Jan.
 3. AWS budget alert on the account. Done 21 Dec 2026.
-4. App access checked (done 21 Dec 2026) and the connections' settings saved in `docs/proof/` (to do).
+4. App access checked (done 21 Dec 2026) and the connections' settings saved in `docs/proof/` (done 22 Dec 2026).
 5. README: "Security and limits", saying "tested against these cases", never "safe". Done.
 
 ## Limits, said openly

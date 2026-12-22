@@ -28,6 +28,7 @@ visible in the repository:
 | The run key stored as a secret with `aws amplifygen3 var set RUN_KEY --secret`, read only on the server | `app/api/agent1/step/route.ts` | `core-var.md` |
 | One request may run 60 seconds at most, so the agent runs one step per request | `lib/agent1/agent.ts` (`stepRun`), `app/run/run-client.tsx` | `troubleshooting-runtime.md` |
 | Every public link can call a route that invokes the model, so the route refuses everything without the run key | `app/api/agent1/step/route.ts`, `tests/agent1-route.test.ts` | `integration-aws.md` |
+| What the app may reach in AWS, read back from AWS: the Bedrock connection is pinned to one model (Claude Opus 4.6, `eu.anthropic.claude-opus-4-6-v1`, eu-north-1), the S3 connection to the one counter bucket, both connected to the test and live environments only. The live environment runs in scoped mode, so the server code reaches these two and nothing else | [`aws-connections-2026-12-22.json`](aws-connections-2026-12-22.json) | `integration-overview.md`, `integration-aws.md` |
 
 The Bedrock call itself follows the `amazon-bedrock` skill of the same
 plugin (Converse API, the longest answer always set).

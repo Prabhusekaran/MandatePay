@@ -1,0 +1,75 @@
+{
+  "what": "The app's two AWS connections, as printed by `aws amplifygen3 integration get --name <name> --output json` on 22 Dec 2026",
+  "edited_for_publishing": "The AWS account number is replaced by <account-id>, and the connection ids are left out. Nothing else is changed.",
+  "connections": [
+    {
+      "IntegrationName": "mandatepay_ai",
+      "IntegrationArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:integration-configuration/mandatepay_ai",
+      "IntegrationTypeId": "aws:bedrock:model",
+      "ResourceConfiguration": {
+        "Bedrock": {
+          "RegionName": "eu-north-1",
+          "ModelId": "eu.anthropic.claude-opus-4-6-v1"
+        }
+      },
+      "CreatedAt": "2026-12-18T12:49:52.378000+01:00",
+      "UpdatedAt": "2026-12-18T12:49:52.378000+01:00",
+      "EnvironmentVariables": [
+        {
+          "Key": "BEDROCK_REGION",
+          "Value": "eu-north-1",
+          "Type": "PLAINTEXT"
+        },
+        {
+          "Key": "BEDROCK_MODEL_ID",
+          "Value": "eu.anthropic.claude-opus-4-6-v1",
+          "Type": "PLAINTEXT"
+        }
+      ],
+      "Connections": [
+        {
+          "EnvironmentArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:app/mandatepay/environment/preview",
+          "CreatedAt": "2026-12-18T12:49:53.174000+01:00"
+        },
+        {
+          "EnvironmentArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:app/mandatepay/environment/production",
+          "CreatedAt": "2026-12-21T17:23:05.484000+01:00"
+        }
+      ]
+    },
+    {
+      "IntegrationName": "daily_limits",
+      "IntegrationArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:integration-configuration/daily_limits",
+      "IntegrationTypeId": "aws:s3:bucket",
+      "ResourceConfiguration": {
+        "S3": {
+          "BucketArn": "arn:aws:s3:::mandatepay-daily-limits-<account-id>"
+        }
+      },
+      "CreatedAt": "2026-12-21T16:51:26.459000+01:00",
+      "UpdatedAt": "2026-12-21T16:51:26.459000+01:00",
+      "EnvironmentVariables": [
+        {
+          "Key": "BUCKET_NAME",
+          "Value": "mandatepay-daily-limits-<account-id>",
+          "Type": "PLAINTEXT"
+        },
+        {
+          "Key": "BUCKET_REGION",
+          "Value": "eu-north-1",
+          "Type": "PLAINTEXT"
+        }
+      ],
+      "Connections": [
+        {
+          "EnvironmentArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:app/mandatepay/environment/preview",
+          "CreatedAt": "2026-12-21T16:51:27.047000+01:00"
+        },
+        {
+          "EnvironmentArn": "arn:aws:amplifygen3:eu-north-1:<account-id>:app/mandatepay/environment/production",
+          "CreatedAt": "2026-12-21T17:23:20.314000+01:00"
+        }
+      ]
+    }
+  ]
+}
