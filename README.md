@@ -1,7 +1,9 @@
 # MandatePay
 
-An AI agent that pays supplier invoices by itself, only inside a mandate that a
-second AI agent tested against a year of real payments first.
+Two AI agents for paying supplier invoices. Agent 1 tests a company's payment
+rules, the mandate, against a year of real payments and closes the gaps before
+the CFO signs. Agent 2 then pays invoices by itself, but only within the
+mandate the CFO signed.
 
 **Live app: https://mandatepay.amplify.app/**
 
@@ -89,6 +91,9 @@ EUR 12.5 million a month, and names 707 regular suppliers.
   unusual-pattern rule. Together they catch 6 of 9 and flag 14,564 real
   payments. Agent 1 flagged 3,246 to 4,608.
 - One run: about 80 seconds, about USD 0.36.
+- Each of the three runs can be downloaded from the page, with its score: the
+  policy Agent 1 read, every check it tried on the year, the conditions it
+  proposed, and how it did against the planted loopholes.
 
 ### Agent 2: paying inside the mandate
 

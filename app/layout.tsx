@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MandatePay",
   description:
-    "An AI agent that can propose payments, but can only pay inside a mandate.",
+    "Two AI agents for paying supplier invoices: Agent 1 tests the payment mandate against a year of real payments, Agent 2 pays only within the mandate the CFO signed.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

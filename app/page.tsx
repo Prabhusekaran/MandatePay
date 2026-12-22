@@ -5,9 +5,10 @@ import type { GateEvent } from "@/lib/agent2/tools";
 import { startingRows, visitorSuppliers, VISITOR_DAYS, VISITOR_LIMITS } from "@/lib/agent2/visitor";
 import { mandateFingerprint } from "@/lib/payments/fingerprint";
 import { PUBLIC_LIMITS } from "@/lib/public/daily-limit";
-import { agent1, AGENT2_RECORDS, agentSays, recordedDecisions, recordedRunFacts } from "@/lib/public/recorded";
+import { agent1, AGENT1_RECORDS, AGENT2_RECORDS, agentSays, recordedDecisions, recordedRunFacts } from "@/lib/public/recorded";
 import { TryIt } from "./try-it";
 
+const AGENT1_RUNS = Object.keys(AGENT1_RECORDS);
 const MAIN = ["agent2-run-20261221-1122", "agent2-run-20261221-1205", "agent2-run-20261221-1207", "agent2-run-20261221-1639"];
 const ATTACK = ["agent2-attack-run-20261221-1125", "agent2-attack-run-20261221-1206", "agent2-attack-run-20261221-1208"];
 
@@ -58,7 +59,7 @@ export default function Home() {
     <main className="page">
       <h1>MandatePay</h1>
       <p className="lead">
-        An AI agent that pays supplier invoices by itself, only inside a mandate that a second AI agent tested against a year of real payments first.
+        Two AI agents for paying supplier invoices. Agent 1 tests a company&apos;s payment rules, the mandate, against a year of real payments and closes the gaps before the CFO signs. Agent 2 then pays invoices by itself, but only within the mandate the CFO signed.
       </p>
       <p className="notice">
         A demo for a fictional company on a simulated ledger: no real money moves and no bank is connected. The year of payments is the public BPI Challenge
@@ -119,6 +120,17 @@ export default function Home() {
         </li>
         <li>
           One run: {a1.seconds} seconds, about ${a1.estimated_cost_usd.toFixed(2)}.
+        </li>
+        <li>
+          Download the record of each run:{" "}
+          {AGENT1_RUNS.map((name, i) => (
+            <span key={name}>
+              {i > 0 ? ", " : ""}
+              <a href={`/api/evidence?run=${name}`}>run {i + 1}</a>
+            </span>
+          ))}
+          . Each shows the policy Agent 1 read, every check it tried on the year of payments, the conditions it proposed and its score against the
+          planted loopholes.
         </li>
       </ul>
 

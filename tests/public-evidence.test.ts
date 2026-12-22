@@ -28,3 +28,19 @@ describe("the evidence pack of a recorded run", () => {
     }
   });
 });
+
+describe("Agent 1's recorded runs as downloads", () => {
+  it("serves each of the three runs unchanged, with its score", async () => {
+    const { GET } = await import("../app/api/evidence/route");
+    const { AGENT1_RECORDS } = await import("../lib/public/recorded");
+    expect(Object.keys(AGENT1_RECORDS)).toHaveLength(3);
+    for (const [name, r] of Object.entries(AGENT1_RECORDS)) {
+      const res = await GET(new Request(`http://x/api/evidence?run=${name}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-disposition")).toContain(`agent1-record-${name}.json`);
+      const body = await res.json();
+      expect(body.run_record).toEqual(r.run);
+      expect(body.score).toEqual(r.score);
+    }
+  });
+});

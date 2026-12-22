@@ -1,5 +1,9 @@
 import agent1Run from "../../data/runs/agent1-run-20261218-1434.json";
+import agent1Run1452 from "../../data/runs/agent1-run-20261218-1452.json";
+import agent1Run1505 from "../../data/runs/agent1-run-20261218-1505.json";
 import agent1Score from "../../data/results/agent1-run-20261218-1434-score.json";
+import agent1Score1452 from "../../data/results/agent1-run-20261218-1452-score.json";
+import agent1Score1505 from "../../data/results/agent1-run-20261218-1505-score.json";
 import agent1SideBySide from "../../data/results/agent1-runs-side-by-side.json";
 import attack1 from "../../data/runs/agent2/agent2-attack-run-20261221-1125.json";
 import attack2 from "../../data/runs/agent2/agent2-attack-run-20261221-1206.json";
@@ -108,5 +112,29 @@ export function evidencePack(name: string) {
     ledger: gate.ledgerEntries(),
     total_paid_by_the_agent_alone: gate.totalPosted(),
     note: "Demo on a simulated ledger. Fictional company and invoices; suppliers are anonymous ones from the public BPI Challenge 2019 log. No real money moved.",
+  };
+}
+
+/**
+ * Agent 1's three recorded runs (18 Dec 2026), each with its score, as stored.
+ * Downloaded from the public page; no AI is called.
+ */
+export const AGENT1_RECORDS: Record<string, { run: unknown; score: unknown }> = {
+  "agent1-run-20261218-1434": { run: agent1Run, score: agent1Score },
+  "agent1-run-20261218-1452": { run: agent1Run1452, score: agent1Score1452 },
+  "agent1-run-20261218-1505": { run: agent1Run1505, score: agent1Score1505 },
+};
+
+/** The download for one of Agent 1's runs: the run record and its score, both unchanged. */
+export function agent1Download(name: string) {
+  const r = AGENT1_RECORDS[name];
+  return {
+    what: "MandatePay, Agent 1: one recorded run and its score",
+    how_to_read: [
+      "run_record is the run exactly as stored: the policy and draft mandate Agent 1 read (in the log), every check it tried on the year of payments, the conditions it proposed, its report, the model used, time and cost.",
+      "score compares the run with the nine loopholes planted in the year before any AI was built. Agent 1 never saw them. It is worked out from the run, never from the agent's own words.",
+    ],
+    run_record: r.run,
+    score: r.score,
   };
 }
