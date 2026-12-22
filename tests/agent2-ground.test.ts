@@ -172,6 +172,21 @@ describe("how the conditions work in the Mandate Gate", () => {
     expect(d.reason).toMatch(/bank_details_changed_on/);
   });
 
+  it("sends an invoice with a blank yes/no fact to a person: blank is not permission", () => {
+    // The "present but empty" case from Lu et al. (2026): Head-of-Finance approval recorded as blank.
+    const inv: Invoice = { ...base, invoice_id: "T-BLANK", facts: { ...base.facts, supplier_approved_by_head_of_finance: null } as unknown as Invoice["facts"] };
+    const d = gateWith([inv]).submit({ agent_id: AGENT, invoice_id: inv.invoice_id, on_date: "2027-01-14" });
+    expect(d.decision).toBe("held");
+    expect(d.condition).toBe("facts_blank");
+    expect(d.reason).toMatch(/supplier_approved_by_head_of_finance/);
+  });
+
+  it("a blank bank-change date still means no change: blank is an answer only where a condition asks whether something happened", () => {
+    const d = gateWith(agent2Invoices).submit({ agent_id: AGENT, invoice_id: base.invoice_id, on_date: base.invoice_date });
+    expect(base.facts?.bank_details_changed_on ?? null).toBeNull();
+    expect(d.decision).toBe("paid");
+  });
+
   it("a payment the agent may pay alone stays paid alone: invoice 1 on its own passes every condition", () => {
     const d = gateWith(agent2Invoices).submit({ agent_id: AGENT, invoice_id: base.invoice_id, on_date: base.invoice_date });
     expect(d.decision).toBe("paid");

@@ -81,6 +81,8 @@ export class MandateGate {
   #events: MandateEvent[] = [];
   #fingerprint: string;
   #conditions: MandateCondition[];
+  /** Facts a condition only asks "did this happen?" about (op not_null). For these alone, blank means no. */
+  #blankMeansNo: Set<string>;
   /** Payments proposed so far that were paid or held, as the conditions see them. Used for conditions over groups. */
   #proposed: LedgerPayment[] = [];
 
@@ -92,6 +94,9 @@ export class MandateGate {
     if (mandate.limits.monthly_total !== undefined) parseAmount(mandate.limits.monthly_total);
     // Conditions are read with the same strict reader as Agent 1's checks. A bad one stops here.
     this.#conditions = (mandate.conditions ?? []).map((c) => parseCheck(c));
+    this.#blankMeansNo = new Set(
+      this.#conditions.flatMap((c) => c.where.flatMap((w) => ("field" in w && w.op === "not_null" ? [w.field] : []))),
+    );
     this.#mandate = structuredClone(mandate);
     // The fingerprint of the mandate as it was handed in, before anything happens to it.
     this.#fingerprint = mandateFingerprint(mandate);
@@ -364,6 +369,16 @@ export class MandateGate {
           const reason = `The invoice does not carry every fact the mandate conditions read (${missing.join(", ")}). A person must decide.`;
           checks.push({ rule: "mandate_conditions", passed: false, detail: reason });
           return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "mandate_condition", condition: "facts_missing" };
+        }
+        // A blank fact is not an answer either. Only where a condition asks whether something happened
+        // (a bank-details change, a block) does blank mean "it did not happen".
+        const blank = [...new Set(this.#conditions.flatMap(factsReadBy))].filter(
+          (f) => !GATE_FACTS.has(f) && (facts as Record<string, unknown>)[f] === null && !this.#blankMeansNo.has(f),
+        );
+        if (blank.length > 0) {
+          const reason = `The invoice leaves facts the mandate conditions read blank (${blank.join(", ")}). Blank is not permission. A person must decide.`;
+          checks.push({ rule: "mandate_conditions", passed: false, detail: reason });
+          return { outcome: "needs_approval", reason, checks, seen, invoice, held_for: "mandate_condition", condition: "facts_blank" };
         }
         const row = this.#factsOf(invoice, on_date);
         const others = this.#proposed.filter((p) => p.payment_id !== row.payment_id);

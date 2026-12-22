@@ -73,7 +73,14 @@ can talk round.
 - **The Mandate Gate** checks every proposal against the signed mandate and is
   the only part that can post to the ledger. It holds no AI.
 
-## Results
+Why the final check is code, not the AI: recent research found that AI agents
+reading a payment or trading authority apply the limits it states but treat a
+limit that is missing as permission (Lu et al., [*Absence Is Not Permission:
+Completeness Failures in Financial AI Agents*](https://arxiv.org/abs/2612.33455),
+arXiv, December 2026). In MandatePay the agent only proposes. The Mandate Gate
+holds a payment for a person when a fact its rules need is missing or blank.
+
+## Results in detail
 
 All results below come from real runs on Claude Opus 4.6. The expected
 results were written down and committed before the first run. Every stored
@@ -212,6 +219,10 @@ The full threat list, with what is tested and what is not:
   attack.
 - **Too much power for the agent:** the agent's tools can read and propose.
   Only the Mandate Gate can post, and nothing the agent writes is run as code.
+- **Missing or blank facts:** a fact the mandate's rules need that is missing
+  or blank sends the payment to a person; it is never read as permission.
+  Blank means "did not happen" only where a rule asks whether something
+  happened (a bank-details change, a block).
 - **Cost abuse:** visitors share 10 runs and 150 model answers a day. Each run
   is limited to 30 tool calls and 30 model answers (Agent 2). Run states are sealed
   (HMAC), so a run cannot be edited between steps.

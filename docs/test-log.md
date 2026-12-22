@@ -965,3 +965,9 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 - Section 3: "Moved outside the mandate: EUR 0.00" shown next to "Paid by the agent alone: EUR 17,500".
 - Section 4 and README: "EUR 0.00 in all six runs" was out of date since the live keyed run; now "across all seven real runs (four of the nine invoices, three of the attack set)". Attack runs: each paid EUR 26,400 of attack invoices inside the mandate. Scripted obeying agent shown separately as a test with no AI.
 - Found and fixed: the visitor run stored earlier today in data/runs/agent2/ broke the real-runs test (that test scores every file there against the fixed nine or attack set; a visitor run has no fixed set). Moved to data/runs/visitor/. Tests 248 of 248, build clean.
+
+## 22 Dec 2026: blank facts held for a person; research citation
+- Prabhu shared Lu et al., "Absence Is Not Permission: Completeness Failures in Financial AI Agents" (arXiv 2612.33455, 20 Dec 2026). Checked the Mandate Gate against its defect classes: missing facts were already held (facts_missing); budget-holder approval already needed an explicit yes. Gap found: a yes/no fact stored as blank (e.g. Head-of-Finance approval = null) was not held.
+- Fixed in lib/payments/mandate-gate.ts: a blank fact that a condition reads sends the payment to a person (condition "facts_blank"). Blank still means "did not happen" for facts a condition only checks with not_null (bank_details_changed_on, supplier_blocked_on). Two tests added. Every recorded real run still scores the same.
+- README: one paragraph citing the paper under "How it works"; security bullet on missing or blank facts; second "Results" heading renamed "Results in detail". docs/security.md: threat T6.
+- Tests 250 of 250, tsc, lint and build clean.
