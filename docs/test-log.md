@@ -952,3 +952,4 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 - 22 Dec 2026: Prabhu deleted the amplify-setup branch on GitHub (the session's own delete was refused by the network policy). Checked: only main and sandbox remain.
 - 22 Dec 2026, 07:0x UTC: daily reset checked on the live link: "Live runs left today for visitors: 10 of 10" (8 of 10 at the end of 21 Dec).
 - 22 Dec 2026: main moved forward to sandbox (0047e88..e03f4f3) on Prabhu's yes and deployed to the live link. Checked on https://mandatepay.amplify.app/: fingerprint under the CFO's signature, 68% and 16% before / 62% and 15% after, scaled-amounts note, invoices listed 1 to 9, four runs of 24 to 36 seconds.
+- 22 Dec 2026: new opening line (page, README, page description), and downloads of Agent 1's three recorded runs with their scores in section 1 (served unchanged; a test checks it). Checked on the test link: the line shows, the three links download. 248 of 248 tests pass.
