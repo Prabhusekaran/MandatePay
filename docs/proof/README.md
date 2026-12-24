@@ -8,7 +8,7 @@ says plainly what happened when.
 
 | When | How | Evidence |
 | --- | --- | --- |
-| 14 December 2026 | The AWS plugin (`aws-core`, which carries the `aws-amplify` skill) was added to the owner's Claude account. The app was built with an AI agent in Claude from that day on | A screenshot of the plugin being added, kept by the owner and available on request. It is not in this repository because it shows a private screen |
+| 14 December 2026 | The AWS plugin (`aws-core`, which carries the `aws-amplify` skill) was added to the owner's Claude account. The app was built with an AI agent in Claude from that day on | [`aws-core-plugin-added-2026-12-14.png`](aws-core-plugin-added-2026-12-14.png): the `aws-core` plugin from `aws/agent-toolkit-for-aws`, marked Added, with its skills listed; the Mac's clock reads Mon 14 Dec 09:27. Trimmed at the right edge only |
 | 18 December 2026 | The skill was also installed from the AWS command line on the owner's Mac | [`agent-toolkit-install-2026-12-18.txt`](agent-toolkit-install-2026-12-18.txt): `aws agent-toolkit add-skill --skill-name aws-amplify` and `aws agent-toolkit list-installed-skills`, with their output |
 
 The order matters and is stated as it was: the skill was in use through the

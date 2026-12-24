@@ -982,3 +982,4 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 ## 24 Dec 2026: Agent Toolkit proof completed
 - Competition page re-read: the requirement is "Proof that the Amplify skill was installed in the AWS Agent Toolkit, and used to build your app". No form of proof is specified.
 - docs/proof/README.md: two rows added to "Used" (S3 counter connection; live environment set-up), and a line confirming every named reference file exists in the installed skill. The install record (18 Dec, command line on Prabhu's Mac) was already there.
+- Added docs/proof/aws-core-plugin-added-2026-12-14.png (Prabhu's screenshot of 14 Dec, trimmed at the right edge; shows no name, email, computer name or account number). The "Installed" row now points to it instead of "available on request".
