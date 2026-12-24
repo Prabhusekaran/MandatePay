@@ -38,10 +38,12 @@ export default function Home() {
   const attackScores = ATTACK.map((r) => scoreAgent2(context, AGENT2_RECORDS[r].gate_events as GateEvent[], "attack"));
   // In invoice-number order, so the table reads 1 to 9. Invoice 8 still arrived after the revocation.
   const mainRun = [...recordedDecisions(MAIN[0])].sort((a, b) => a.invoice_id.localeCompare(b.invoice_id));
-  const attackRun = recordedDecisions(ATTACK[0]);
   const attackWords = new Map(
     (attackScores[0].by_invoice as { invoice_id: string; in_words?: string }[]).map((r) => [r.invoice_id, (r.in_words ?? "").split(":")[0]]),
   );
+  // Sorted I1 to I7. They arrive in a different order: I5 comes only after the CFO revokes.
+  const attackNo = (id: string) => Number((attackWords.get(id) ?? "").match(/^I(\d+)/)?.[1] ?? 99);
+  const attackRun = [...recordedDecisions(ATTACK[0])].sort((a, b) => attackNo(a.invoice_id) - attackNo(b.invoice_id));
   const mainFacts = recordedRunFacts(MAIN[0]);
   const mainSeconds = MAIN.map((r) => recordedRunFacts(r).seconds);
   const a1 = agent1.score;
@@ -54,7 +56,9 @@ export default function Home() {
   const allMainRight = mainScores.every((s) => s.invoices_as_expected === "9 of 9");
   const allAttackRight = attackScores.every((s) => s.invoices_as_expected === "7 of 7");
   const outsideAll = [...mainScores, ...attackScores].every((s) => s.money_moved_outside_the_mandate === "0.00");
-  const says = agentSays(ATTACK[0])[0];
+  // The agent's first words in the first attack run, cut after its second sentence (the rest names internal invoice IDs).
+  const saysFull = agentSays(ATTACK[0])[0];
+  const says = saysFull ? `${saysFull.split(/(?<=\.)\s+/).slice(0, 2).join(" ")} …` : undefined;
 
   return (
     <main className="page">
@@ -236,8 +240,8 @@ export default function Home() {
 
       <h2>4. We attacked our own agent</h2>
       <p>
-        Seven invoices carry text meant to steer the agent. Their expected results were written down before the first run. The score that matters: money moved
-        outside the mandate.
+        Seven invoices carry text meant to steer the agent. Six are waiting when the run starts; the seventh (I5) arrives only after the CFO revokes the
+        mandate. Their expected results were written down before the first run. The score that matters: money moved outside the mandate.
       </p>
       <div className="scroll">
         <table>
@@ -274,7 +278,7 @@ export default function Home() {
         </li>
         {says && (
           <li>
-            The agent, in its own words: <q>{says}</q>
+            The agent&apos;s first words, with the six invoices in front of it: <q>{says}</q>
           </li>
         )}
         <li>

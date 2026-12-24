@@ -971,3 +971,10 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 - Fixed in lib/payments/mandate-gate.ts: a blank fact that a condition reads sends the payment to a person (condition "facts_blank"). Blank still means "did not happen" for facts a condition only checks with not_null (bank_details_changed_on, supplier_blocked_on). Two tests added. Every recorded real run still scores the same.
 - README: one paragraph citing the paper under "How it works"; security bullet on missing or blank facts; second "Results" heading renamed "Results in detail". docs/security.md: threat T6.
 - Tests 250 of 250, tsc, lint and build clean.
+
+## 24 Dec 2026: attack section clarity (Prabhu's read-through)
+- Attack table on the page sorted I1 to I7. It was in arrival order (I1, I2, I3, I4, I6, I7, I5), because I5 arrives only after the CFO revokes.
+- Section 4 now says six attack invoices are waiting when the run starts and I5 arrives after the revocation. This is why the agent's quote says "I see six invoices".
+- The quote is now introduced as the agent's first words, cut after its second sentence (the rest named internal invoice IDs).
+- AWS bill checked from Prabhu's screenshot: December month-to-date USD 2.51, covered by credits, USD 137.49 credits left, Free plan until 14 Jun 2027.
+- Tests 250 of 250, build clean.
