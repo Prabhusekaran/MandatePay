@@ -978,3 +978,7 @@ and a run on changed invoices with the CFO's revoke, on desktop and phone width.
 - The quote is now introduced as the agent's first words, cut after its second sentence (the rest named internal invoice IDs).
 - AWS bill checked from Prabhu's screenshot: December month-to-date USD 2.51, covered by credits, USD 137.49 credits left, Free plan until 14 Jun 2027.
 - Tests 250 of 250, build clean.
+
+## 24 Dec 2026: Agent Toolkit proof completed
+- Competition page re-read: the requirement is "Proof that the Amplify skill was installed in the AWS Agent Toolkit, and used to build your app". No form of proof is specified.
+- docs/proof/README.md: two rows added to "Used" (S3 counter connection; live environment set-up), and a line confirming every named reference file exists in the installed skill. The install record (18 Dec, command line on Prabhu's Mac) was already there.

@@ -28,10 +28,14 @@ visible in the repository:
 | The run key stored as a secret with `aws amplifygen3 var set RUN_KEY --secret`, read only on the server | `app/api/agent1/step/route.ts` | `core-var.md` |
 | One request may run 60 seconds at most, so the agent runs one step per request | `lib/agent1/agent.ts` (`stepRun`), `app/run/run-client.tsx` | `troubleshooting-runtime.md` |
 | Every public link can call a route that invokes the model, so the route refuses everything without the run key | `app/api/agent1/step/route.ts`, `tests/agent1-route.test.ts` | `integration-aws.md` |
+| A storage bucket connected with `aws amplifygen3 integration connect s3` holds the visitors' daily run counter; the app reads `BUCKET_NAME` and `BUCKET_REGION` and holds no storage key | `lib/public/daily-limit.ts`, commits `f5acc22` and `ea32d36` (21 Dec) | `integration-aws.md`, `integration-overview.md` |
+| The live environment (`production`, deployed from `main`) set up beside the test environment (`preview`, deployed from `sandbox`), with both connections and the run key secret added to it before the first live deploy | Commit `1d4809d` (21 Dec); the live link https://mandatepay.amplify.app | `core-env.md`, `core-git.md`, `core-var.md` |
 | What the app may reach in AWS, read back from AWS: the Bedrock connection is pinned to one model (Claude Opus 4.6, `eu.anthropic.claude-opus-4-6-v1`, eu-north-1), the S3 connection to the one counter bucket, both connected to the test and live environments only. The live environment runs in scoped mode, so the server code reaches these two and nothing else | [`aws-connections-2026-12-22.json`](aws-connections-2026-12-22.json) | `integration-overview.md`, `integration-aws.md` |
 
 The Bedrock call itself follows the `amazon-bedrock` skill of the same
 plugin (Converse API, the longest answer always set).
+
+Checked again on 24 December 2026: every reference file named above is in the skill as installed. The competition's requirement reads "Proof that the Amplify skill was installed in the AWS Agent Toolkit, and used to build your app"; it does not say what form the proof takes, so this folder gives both parts, installed and used, with the evidence for each.
 
 The working record of each step, with what was tested and what went wrong, is
 in [`../test-log.md`](../test-log.md).
