@@ -226,8 +226,8 @@ The full threat list, with what is tested and what is not:
 - **Cost abuse:** visitors share 10 runs and 150 model answers a day. Each run
   is limited to 30 tool calls and 30 model answers (Agent 2). Run states are sealed
   (HMAC), so a run cannot be edited between steps.
-- **Secrets:** the run key lives only as a secret on the server and is changed
-  on submission day.
+- **Secrets:** the run key lives only as a secret on the server. It was never
+  committed: the full history was scanned before the repository went public.
 
 ## What this shows, and what it does not
 
